@@ -1,3 +1,5 @@
+import DecisionEvidence from "./DecisionEvidence";
+import SourceBlock from "./SourceBlock";
 import { useEffect, useRef, useState } from "react";
 import type { FlowHistoryItem, LearningTask } from "../../shared/flow";
 import { findLesson } from "../../shared/curriculum";
@@ -156,7 +158,8 @@ export default function FlowOverview({
           {detail.decision && (
             <>
               <h3>{detail.decision.title}</h3>
-              <TeachingText text={detail.decision.summary} />
+              <TeachingText language={findLesson(detail.lessonId)?.language} text={detail.decision.summary} />
+              <DecisionEvidence decision={detail.decision} lessonId={detail.lessonId}/>
               {detail.decision.hypothesis && (
                 <p>待确认假设：{detail.decision.hypothesis}</p>
               )}
@@ -184,7 +187,7 @@ export default function FlowOverview({
           )}
           <details>
             <summary>查看当时的代码与输入</summary>
-            <pre>{detail.code}</pre>
+            <SourceBlock language={findLesson(detail.lessonId)?.language} code={detail.code} />
             <pre>{detail.stdin || "（标准输入为空）"}</pre>
           </details>
           <button

@@ -25,7 +25,7 @@
 .lesson-scene .ls-digit-axis b { font-size:12px; }
 .lesson-scene .ls-cells span { font-size:11px; color:#536782; }
 .lesson-scene .ls-observation { font-size:12px!important; color:#536782; }
-.lesson-scene .ls-terminal small { color:#bdcde2; }
+.lesson-scene .ls-terminal small { color:#536682; }
 .concept-stage .concept-heading small,.concept-stage .call-frame small,.concept-stage .pointer-access small,.concept-stage .pointer-object small { font-size:12px; color:#536782; }
 .app-shell .classroom-workspace .visual-provenance { color:#536782; font-size:12px; }
 .app-shell .classroom-workspace .visual-footer { color:#536782; font-size:12px; }
@@ -75,12 +75,12 @@
 .explore-header > button { flex:none; display:grid; place-items:center; border:0; background:none; width:36px; height:36px; color:#556f91; cursor:pointer; }
 .explore-provenance { padding:0 24px; margin:0 0 16px; color:#60718a; font-size:12px; }
 .explore-layout { display:grid; grid-template-columns:minmax(230px,.8fr) minmax(0,1.2fr); border-block:1px solid #e2e9f2; min-height:340px; }
-.explore-code { background:#172638; color:#e5edf8; min-width:0; padding:14px 0; }
-.explore-code > span { display:block; padding:0 16px 10px; font-size:12px; color:#bbcbdf; }
+.explore-code { background:#fff; color:#20242b; border:1px solid #dbe3ef; min-width:0; padding:14px 0; }
+.explore-code > span { display:block; padding:0 16px 10px; font-size:12px; color:#365076; }
 .explore-code pre { margin:0; padding:0 8px; overflow:auto; font:13px/1.85 Consolas,monospace; }
 .explore-code pre > div { display:flex; gap:10px; padding:5px 8px; border-left:2px solid transparent; }
-.explore-code pre > div.active { background:#2b476c; border-left-color:#88b5f3; }
-.explore-code pre small { color:#b3c7e0; min-width:16px; flex:none; font:11px/1.85 Consolas,monospace; }
+.explore-code pre > div.active { background:#e7f1ff; border-left-color:#3465cd; }
+.explore-code pre small { color:#62718a; min-width:16px; flex:none; font:11px/1.85 Consolas,monospace; }
 .explore-code code { white-space:pre-wrap; overflow-wrap:anywhere; }
 .explore-stage { padding:20px; min-width:0; background:#f5f8fc; }
 .explore-moment-title { display:flex; align-items:center; gap:13px; margin-bottom:18px; }

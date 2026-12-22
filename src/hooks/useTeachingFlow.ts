@@ -5,6 +5,35 @@ import type {
   TeachingViewContext,
 } from "../../shared/flow";
 import type { RunResult } from "../../shared/curriculum";
+import { teachingProgressType, type TeachingProgress } from "../../shared/teachingProgress";
+
+async function readTeachingResponse(response: Response, report: (progress: TeachingProgress) => void) {
+  const contentType = response.headers.get("Content-Type") ?? "";
+  if (!response.body || !contentType.startsWith(teachingProgressType)) {
+    if (!contentType.includes("json")) throw new Error("暂时无法取得讲解，运行与作答记录仍保留，可以重试。");
+    return { data: await response.json(), ok: response.ok };
+  }
+  const reader=response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let pending="";
+  try {
+    for (;;) {
+      const {value,done}=await reader.read();
+      if(done)throw new Error("讲解连接已中断，已有记录已保留，可以重试。");
+      pending+=value;
+      const lines=pending.split("\n");
+      pending=lines.pop()!;
+      for(const line of lines) {
+        if(!line)continue;
+        const message=JSON.parse(line);
+        if(message.type==="progress")report(message.progress);
+        if(message.type==="result")return { data:message.payload, ok:message.status>=200 && message.status<300 };
+      }
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+    reader.releaseLock();
+  }
+}
 
 export function useTeachingFlow({
   userId,
@@ -22,6 +51,9 @@ export function useTeachingFlow({
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const [configured, setConfigured] = useState(false);
+  const [progress, setProgress] = useState<TeachingProgress | null>(null);
+  const [retestBusy, setRetestBusy] = useState(false);
+  const retestRequest = useRef<AbortController | null>(null);
   const [enabled, setEnabled] = useState(
     () =>
       localStorage.getItem(`codeclario-auto:${userId ?? "guest"}`) !== "off",
@@ -77,18 +109,22 @@ export function useTeachingFlow({
   }, [userId, lessonId]);
   useEffect(() => {
     controller.current?.abort();
+    retestRequest.current?.abort();
+    retestRequest.current = null;
+    setRetestBusy(false);
     setBusy(false);
-  }, [code, stdin]);
+    return () => retestRequest.current?.abort();
+  }, [userId, lessonId, code, stdin]);
   const payload = () => ({ userId, lessonId, code, stdin });
-  async function request(path: string, body: object, signal?: AbortSignal) {
+  async function request(path: string, body: object, signal?: AbortSignal, report?: (progress: TeachingProgress) => void) {
     const response = await fetch(path, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...(report && { Accept: teachingProgressType }) },
       body: JSON.stringify(body),
       signal,
     });
-    const data = await response.json();
-    if (!response.ok) {
+    const { data, ok } = report ? await readTeachingResponse(response,report) : {data:await response.json(),ok:response.ok};
+    if (!ok) {
       if (data.code === "AI_NOT_CONFIGURED") setConfigured(false);
       throw Object.assign(new Error(data.error ?? "请求未完成。"), {
         task: data.task,
@@ -111,6 +147,7 @@ export function useTeachingFlow({
     // 请求使用不可变的课程/代码/输入快照，响应回来后只更新仍匹配这份快照的页面。
     pendingRequest.current = { trigger, extra, snapshot };
     setBusy(true);
+    setProgress(null);
     setError("");
     try {
       const data = await request(
@@ -122,6 +159,9 @@ export function useTeachingFlow({
           ...extra,
         },
         c.signal,
+        next => {
+          if(!c.signal.aborted && controller.current===c && stillCurrent(snapshot))setProgress(next);
+        },
       );
       if (!c.signal.aborted && stillCurrent(snapshot)) {
         setTask(data.task);
@@ -179,27 +219,32 @@ export function useTeachingFlow({
     setTask(data.task);
     void analyze("run", { attemptId: result.id }, data.task);
   }
-  async function startRetest() {
-    if (!task || stale) return;
+  async function changeRetest(answer?: number) {
+    if (!task?.attemptId || stale || !task.practicePassed || retestRequest.current) return false;
     const snapshot = version.current;
-    const data = await request("/api/flow/retest/start", {
-      ...payload(),
-      taskId: task.id,
-    });
-    if (stillCurrent(snapshot)) setTask(data.task);
-  }
-  async function submitRetest(answer: number) {
-    if (!task || stale) return;
-    const snapshot = version.current;
-    const data = await request("/api/flow/retest", {
-      ...payload(),
-      taskId: task.id,
-      retestId: task.retest?.id,
-      answer,
-    });
-    if (!stillCurrent(snapshot)) return;
-    setTask(data.task);
-    void analyze("retest", {}, data.task);
+    const c = new AbortController();
+    retestRequest.current = c;
+    setRetestBusy(true);
+    try {
+      const data = await request(answer === undefined ? "/api/flow/retest/start" : "/api/flow/retest", {
+        ...payload(),
+        taskId: task.id,
+        attemptId: task.attemptId,
+        ...(answer === undefined ? {} : { retestId: task.retest?.id, answer }),
+      }, c.signal);
+      if (c.signal.aborted || !stillCurrent(snapshot)) return false;
+      setTask(data.task);
+      if (answer !== undefined) void analyze("retest", {}, data.task);
+      return true;
+    } catch (error) {
+      if (c.signal.aborted || !stillCurrent(snapshot)) return false;
+      throw error;
+    } finally {
+      if (retestRequest.current === c) {
+        retestRequest.current = null;
+        if (mounted.current) setRetestBusy(false);
+      }
+    }
   }
   function toggleEnabled(value: boolean) {
     setEnabled(value);
@@ -216,6 +261,8 @@ export function useTeachingFlow({
     task,
     loading,
     busy,
+    retestBusy,
+    progress: busy ? progress : null,
     replyPending:
       busy &&
       !!pendingRequest.current &&
@@ -230,8 +277,8 @@ export function useTeachingFlow({
     toggleEnabled,
     predict,
     afterRun,
-    startRetest,
-    submitRetest,
+    startRetest: () => changeRetest(),
+    submitRetest: (answer: number) => changeRetest(answer),
     onStudy: () => {
       setTask((previous) =>
         previous ? { ...previous, decision: undefined } : previous,

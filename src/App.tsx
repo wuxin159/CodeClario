@@ -27,7 +27,7 @@ import {
   X,
 } from "lucide-react";
 import {
-  languages,
+  languages, languageName,
   lessons,
   findLesson,
   coursePosition,
@@ -87,6 +87,7 @@ export default function App() {
   const sharedNavigation=useSharedNavigation(user?.id);
   const catalogReturn=useRef<{y:number;filter:Language|'all';chapter:string;query:string;lessonId:string}|null>(null);
   const [archivedRun,setArchivedRun]=useState<{owner:string;lessonId:string;result:RunResult}|null>(null);
+  const [returnedReview, setReturnedReview] = useState<{owner:string;lessonId:string;missionId:string;id:string}|null>(null);
   useEffect(()=>{catalogReturn.current=null;setArchivedRun(null);},[user?.id]);
   const missions = useMissions(user?.id);
   useEffect(() => {
@@ -304,7 +305,16 @@ export default function App() {
   }
   async function returnFromRemediation(complete:boolean){
     const session=remediation.session;if(!session)return;
-    try{await account.flush();const data=await remediation.finish(session.id,complete);if(data?.returnLessonId)openLesson(data.returnLessonId);}catch(e){setToast((e as Error).message);}
+    try {
+      await account.flush();
+      const data=await remediation.finish(session.id,complete);
+      if(!data?.returnLessonId || currentAccountId.current!==data.userId)return;
+      const parent=findLesson(data.returnLessonId);
+      // 返回提示只属于刚完成的补学及原任务，提前退出不会生成一次通过提示。
+      setReturnedReview(complete&&session.conceptId==="array-index"&&parent?.topic==="bubble-sort"
+        ? {owner:data.userId,lessonId:parent.id,missionId:session.sourceMissionId,id:session.id} : null);
+      openLesson(data.returnLessonId);
+    }catch(e){setToast((e as Error).message);}
   }
   async function resumeRemediation(){
     const session=remediation.session;if(!session)return;
@@ -644,6 +654,7 @@ export default function App() {
         {page === "dashboard" && (
           <TaskHome
             key={user?.id ?? "guest"}
+            learning={state}
             missions={missions}
             user={user}
             onFlush={account.flush}
@@ -659,7 +670,7 @@ export default function App() {
             <div className="eyebrow">课程目录</div>
             <h1>课程目录</h1>
             <p className="page-description">
-              按语言选择课程，学习基础语法并完成对应练习。
+              {languages.length} 门语言 · {lessons.length} 节课程与实践。选择语言查看对应课程。
             </p>
             <div className="course-grid">
               {languages.map((language) => (
@@ -674,7 +685,7 @@ export default function App() {
                     setQuery("");
                     document
                       .getElementById("lesson-list")
-                      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                      ?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" });
                   }}
                 />
               ))}
@@ -686,7 +697,7 @@ export default function App() {
                   <p>按顺序学习，也可以直接进入需要练习的章节。</p>
                 </div>
                 <span className="catalog-count">
-                  {lessons.length} 节基础课程
+                  {filter === "all" ? "全部语言" : languageName(filter)} · {lessons.filter(item => filter === "all" || filter === item.language).length} 节
                 </span>
               </div>
               <div className="catalog-toolbar">
@@ -696,6 +707,7 @@ export default function App() {
                     (language) => (
                       <button
                         key={language.id}
+                        aria-pressed={filter === language.id}
                         className={filter === language.id ? "selected" : ""}
                         onClick={() => {
                           setFilter(language.id as Language | "all");
@@ -818,6 +830,7 @@ export default function App() {
             lesson={currentLesson}
             missions={missions}
             remediation={remediation}
+            returnedArrayReview={returnedReview?.owner===user?.id&&returnedReview?.lessonId===currentLesson.id&&returnedReview?.missionId===missions.active?.id ? returnedReview.id : undefined}
             onRemediate={()=>void beginRemediation()}
             onReviewResume={()=>void resumeRemediation()}
             onReviewReturn={complete=>void returnFromRemediation(complete)}
@@ -1170,6 +1183,9 @@ export default function App() {
         <AttemptDetail
           key={`${user.id}:${attemptDetail}`}
           id={attemptDetail}
+          attempts={state.attempts}
+          userId={user.id}
+          onOpen={openLesson}
           onClose={() => setAttemptDetail(null)}
         />
       )}
@@ -1226,7 +1242,7 @@ function CourseCard({
     .reduce((sum, l) => sum + l.minutes, 0);
   const count = completed.filter((id) => id.startsWith(language + "-")).length;
   return (
-    <article className={`course-card ${meta.color}`}>
+    <article data-language={language} className={`course-card ${meta.color}`}>
       <div className="course-card-top">
         <LanguageMark language={language} />
         <span className="course-level">{meta.level}</span>
@@ -1258,7 +1274,7 @@ function CourseCard({
           aria-label={actionLabel || `开始${meta.name}学习`}
           onClick={onOpen}
         >
-          <ArrowUpRight size={19} />
+          <span>查看课程</span><ArrowUpRight size={16} />
         </button>
       </div>
     </article>

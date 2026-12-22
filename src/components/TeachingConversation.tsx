@@ -1,3 +1,5 @@
+import DecisionEvidence from "./DecisionEvidence";
+import SourceBlock from "./SourceBlock";
 import {
   useEffect,
   useLayoutEffect,
@@ -31,6 +33,10 @@ import TeachingText from "./TeachingText";
 import AIConnection from "./AIConnection";
 import ScreenshotQuestion from "./ScreenshotQuestion";
 import { captureQuestion, mergeQuestionDraft, questionContext, type TeachingQuestionRequest } from "./teachingQuestion";
+import { revisionHint } from "../revisionHint";
+import type { DiagnosticObservation } from "../../shared/diagnostics";
+import { teachingProgressText } from "../../shared/teachingProgress";
+import { teachingSummary } from "../../shared/flow";
 
 export function currentTeachingEvents(events: TeachingConversationEvent[], taskId?: string) {
   const currentDecision = events.filter(e => e.kind === "decision" && e.taskId === taskId).at(-1);
@@ -56,8 +62,11 @@ export default function TeachingConversation({
   questionRequest,
   remediation,
   remediationKey,
+  onDiagnosticReplay,
+  onRead,
 }: {
   lesson: Lesson;
+  onRead: (index:number)=>void;
   flow: TeachingFlow;
   missions: Missions;
   userId?: string;
@@ -74,6 +83,7 @@ export default function TeachingConversation({
   questionRequest?: TeachingQuestionRequest;
   remediation?:ReactNode;
   remediationKey?:string;
+  onDiagnosticReplay?: (item: DiagnosticObservation) => void;
 }) {
   const history = useTeachingConversation(userId, lesson.id, f.task?.updatedAt),
     [text, setText] = useState(""),
@@ -135,6 +145,8 @@ export default function TeachingConversation({
     plan = teachingPlan(lesson),
     mission = m.active?.lessonId === lesson.id ? m.active : null;
   const canAdvance = !!mission && !!m.progress?.canAdvance && !f.stale;
+  const focusOnEdit = !f.stale && revisionHint(task);
+  const retryPlan = canAdvance && !!m.error && !localError && !f.error && !history.error;
   const needsAIForCheck = !!task?.practicePassed && !f.stale && !canAdvance && !f.configured;
   const advance = async () => {
     if (!f.configured) { setSettings(true); return; }
@@ -153,14 +165,16 @@ export default function TeachingConversation({
     !!task?.practicePassed &&
     !!m.progress?.reviewFallback &&
     !m.progress?.canAdvance;
+  // 样例通过后允许主动进入独立检验，避免只能等待老师结束追问。
+  const readyForCheck = !!task?.practicePassed && !!task.attemptId &&
+    !f.stale && !canAdvance && !reviewFallback && !task.retest &&
+    task.retestAvailable !== false && !needsAIForCheck;
   const latestDecisionEvent = history.events
     .filter((e) => e.kind === "decision")
     .at(-1);
-  const pendingDecision =
-    d &&
-    (!latestDecisionEvent ||
-      latestDecisionEvent.taskId !== task?.id ||
-      JSON.stringify(latestDecisionEvent.payload) !== JSON.stringify(d));
+  const currentDecisionInHistory = d && latestDecisionEvent?.taskId === task?.id &&
+    JSON.stringify(latestDecisionEvent?.payload) === JSON.stringify(teachingSummary(d));
+  const pendingDecision = d && !f.stale && !currentDecisionInHistory;
   // 首屏聚焦最近的教学动作；完整历史仍可展开，原有证据与记录不裁剪。
   const visibleEvents = compact && !expandedHistory
     ? currentTeachingEvents(history.events, task?.id)
@@ -226,10 +240,14 @@ export default function TeachingConversation({
         </p>
       )}
       <div className="teacher-prose">
-        <TeachingText text={decision.summary} />
+        <TeachingText language={lesson.language} text={decision.summary} />
       </div>
       {decision.question && !decision.summary.includes(decision.question) && (
-        <p className="teacher-question">{decision.question}</p>
+        current && (focusOnEdit || readyForCheck || canAdvance || reviewFallback || task?.retest) ?
+          <details className="teacher-extension" key={decision.question}>
+            <summary>{focusOnEdit ? "查看修改提示（可选）" : "拓展思考（选读）"}</summary>
+            <p className="teacher-question">{decision.question}</p>
+          </details> : <p className="teacher-question">{decision.question}</p>
       )}
       {decision.hypothesis && (
         <p className="teacher-hypothesis">待确认：{decision.hypothesis}</p>
@@ -246,18 +264,16 @@ export default function TeachingConversation({
           <ArrowRight size={13} />
         </button>
       )}
-      {!!decision.sources?.length && (
-        <details className="teacher-sources">
-          <summary>查看讲解依据 · {decision.sources.length}条</summary>
-          {decision.sources.map((s) => (
-            <p key={s.id}>
-              <b>{s.title}</b> {s.excerpt}
-            </p>
-          ))}
-        </details>
-      )}
-      {!!decision.toolTrace?.length&&<details className="teacher-tool-evidence"><summary>这次讲解用到的依据</summary>{decision.toolTrace.map((t,i)=><p key={i}>{t.automatic?"资料检索":"AI选择"} · {t.label}{t.ok?"":"（本次未完成）"}</p>)}</details>}
-      {decision.diagnostics?.map(item=><div className="teacher-diagnostic" key={item.id}><b>额外验证 · 不计成绩</b><p>{item.reason}</p><small>{item.title} · {item.reused?"已记录结果":"真实运行"}</small><pre>输入：{item.input}</pre><pre>输出：{item.stdout||"（无标准输出）"}</pre>{item.stderr&&<p>{item.stderr}</p>}<small>{item.matches===null?"本次执行未正常结束":item.matches?"这个输入符合任务要求，不代表全部通过":"这个输入仍不符合任务要求"}</small></div>)}
+      <DecisionEvidence lessonId={lesson.id} decision={decision} onRead={onRead}/>
+      {!!decision.toolTrace?.length&&<details className="teacher-tool-evidence"><summary>工具记录 · {decision.toolTrace.length} 次</summary>{decision.toolTrace.map((t,i)=><p key={i}>{t.automatic?"自动检索":"AI 调用"} · {t.label}{t.ok?"（已完成）":"（本次未完成）"}</p>)}</details>}
+      {decision.diagnostics?.map(item=><div className="teacher-diagnostic" key={item.id}>
+        <b>额外验证 · 不计成绩</b><p>{item.reason}</p>
+        <small>{item.title} · {item.reused?"已记录结果":"真实运行"}</small>
+        <pre>输入 {item.input}</pre><pre>实际输出 {item.stdout||"（无标准输出）"}</pre><pre>预期输出 {item.expected}</pre>
+        {item.stderr&&<p>{item.stderr}</p>}
+        <small>{item.matches===null?"本次执行未正常结束":item.matches?"这个输入符合任务要求":"这个输入仍不符合任务要求"}</small>
+        {current && !f.stale && item.trace?.status === "available" && onDiagnosticReplay && <button type="button" className="teacher-inline-action" onClick={()=>onDiagnosticReplay(item)}>回放这次验证 <ArrowRight size={13}/></button>}
+      </div>)}
     </>
   );
   return (
@@ -272,19 +288,21 @@ export default function TeachingConversation({
         <div>
           <img src="/brand/mark-gradient.png" alt="" />
           <span>
-            <b>{d?.provider === "program" ? "运行提示" : "AI老师"}</b>
+            <b>{d?.provider === "program" ? "运行提示" : !f.loading && !f.configured && !d ? "课程引导" : "AI 老师"}</b>
             <small>
               {!f.enabled
                 ? "主动讲解已暂停"
                 : f.busy
-                  ? "正在思考这一步"
+                  ? "正在处理本次提问"
                   : running
                     ? "等待真实运行结果"
+                    : canAdvance ? "已验证，仍可继续问"
+                    : focusOnEdit ? "修改代码后再运行"
+                    : readyForCheck ? "样例通过，可以开始理解检验"
+                    : task?.retest || reviewFallback ? "核对本次理解"
                     : d?.question
                       ? "先聊清楚，再动手"
-                      : canAdvance
-                        ? "已验证，仍可继续问"
-                        : "一起读懂这段代码"}
+                      : "一起读懂这段代码"}
             </small>
           </span>
         </div>
@@ -424,7 +442,7 @@ export default function TeachingConversation({
               event.taskId === task?.id &&
               !f.stale &&
               (event.kind !== "decision" ||
-                event.id === latestDecisionEvent?.id);
+                (currentDecisionInHistory && event.id === latestDecisionEvent?.id));
           if (event.kind === "decision")
             return (
               <article
@@ -432,7 +450,7 @@ export default function TeachingConversation({
                 key={event.id}
               >
                 <span>{payload.provider === "program" ? "运行提示" : current ? "AI老师" : "AI老师 · 较早讲解"}</span>
-                {renderDecision(payload, current)}
+                {renderDecision(current && d ? d : payload, Boolean(current))}
               </article>
             );
           if (event.kind === "prediction" && payload.spoken)
@@ -519,7 +537,7 @@ export default function TeachingConversation({
                   <details className="teacher-past-check">
                     <summary>查看当时的小例子</summary>
                     <p>{(payload.question ?? task?.retest).prompt}</p>
-                    <pre>{(payload.question ?? task?.retest).code}</pre>
+                    {(payload.question ?? task?.retest).code && <SourceBlock language={lesson.language} code={(payload.question ?? task?.retest).code} />}
                   </details>
                 )}
               </article>
@@ -538,10 +556,11 @@ export default function TeachingConversation({
             {renderDecision(d, true)}
           </article>
         )}
-        {task?.retest && !task.retestResult?.correct && !f.stale && (
+        {task?.retest && task.practicePassed && !f.stale && (lesson.topic === "while" || !task.retestResult?.correct) && (
           <article
             className="teacher-message teacher-check"
             id="current-migration-check"
+            tabIndex={-1}
           >
             <span>{task.retestCorrection ? "回到刚才的错题" : "换个小例子"}</span>
             {task.retestCorrection ? (
@@ -550,7 +569,7 @@ export default function TeachingConversation({
               <small>已接受AI讲解，这次按辅助作答记录。</small>
             )}
             <p>{task.retest.prompt}</p>
-            <pre>{task.retest.code}</pre>
+            {task.retest.code && <SourceBlock language={lesson.language} code={task.retest.code} />}
             <div className="teacher-answer-options">
               {task.retest.options.map((option, i) => (
                 <button
@@ -561,7 +580,7 @@ export default function TeachingConversation({
                       : ""
                   }
                   aria-pressed={(choice ?? task.retestResult?.answer) === i}
-                  disabled={f.busy || saving || !!task.retestResult?.correct}
+                  disabled={f.busy || f.retestBusy || saving || !!task.retestResult?.correct}
                   onClick={() => setChoice(i)}
                 >
                   {option}
@@ -575,6 +594,7 @@ export default function TeachingConversation({
                   choice === null ||
                   saving ||
                   f.busy ||
+                  f.retestBusy ||
                   choice === task.retestResult?.answer
                 }
                 onClick={() => void safe(() => f.submitRetest(choice!))}
@@ -584,7 +604,7 @@ export default function TeachingConversation({
               </button>
             )}
             {task.retestResult && (
-              <p>
+              <p role="status">
                 {task.retestResult.correct
                   ? task.retestResult.assisted
                     ? "这次在AI讲解后答对，按辅助作答记录。"
@@ -605,8 +625,7 @@ export default function TeachingConversation({
         )}
         {canAdvance &&
           !f.busy &&
-          !pendingReply &&
-          task?.trigger !== "discussion" && (
+          !pendingReply && (
             <article className="teacher-message teacher-complete">
               <p>这次运行和理解检查的记录已齐，可以继续下一项。</p>
               <button
@@ -619,19 +638,6 @@ export default function TeachingConversation({
               </button>
             </article>
           )}
-        {!mission &&
-          task?.practicePassed &&
-          !task.retest &&
-          task.retestAvailable !== false &&
-          !f.stale && (
-            <button
-              className="teacher-earlier"
-              disabled={f.busy || saving}
-              onClick={() => void safe(f.startRetest)}
-            >
-              换个例子再检查一下
-            </button>
-          )}
         {f.stale && (
           <p className="teacher-context-note">
             代码已修改。上面的分析对应修改前的版本，运行后会根据新结果继续。
@@ -642,26 +648,24 @@ export default function TeachingConversation({
             <i />
             <i />
             <i />
-            {running
-              ? "正在运行你的代码…"
-              : !history.events.length
-                ? "AI正在准备基础讲解…"
-                : "AI正在对照这次的代码与记录…"}
+            {running ? "正在运行你的代码…" : teachingProgressText(f.progress)}
           </div>
         )}
         {(localError || f.error || history.error || m.error) && (
           <div className="teacher-error" role="alert">
             {localError || f.error || history.error || m.error}
             <button
-              disabled={f.busy || saving}
+              disabled={f.busy || m.busy || saving}
               onClick={() => {
                 if (!f.configured) { setSettings(true); return; }
+                if (retryPlan) return void safe(advance);
                 // 讨论失败后复用原请求和固定引用，不能退回入口分析而丢掉问题上下文。
                 void safe(() => f.error || (task?.attemptId && !f.stale) ? f.retry() : f.enter());
               }}
             >
-              {f.configured ? "重试" : "连接AI后继续"}
+              {f.configured ? retryPlan ? "重新安排下一项" : "重试" : "连接AI后继续"}
             </button>
+            {retryPlan && <button disabled={m.busy || saving} onClick={onHome}>查看今日安排</button>}
           </div>
         )}
         {remediation}
@@ -690,6 +694,8 @@ export default function TeachingConversation({
               return;
             }
             if (!text.trim()) return;
+            // 连接前保留用户写好的问题和引用，避免一次无效发送。
+            if (!f.configured && !predicting) { setSettings(true); return; }
             const answer = text, submittedReference = questionReference;
             const submittedContext = questionContext(submittedReference, viewContext);
             setPendingReply({
@@ -733,7 +739,8 @@ export default function TeachingConversation({
             value={text}
             onChange={(e) => { draftTouched.current = true; setText(e.target.value); }}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
+              // 中文输入法确认候选词时，回车不应发送未完成的问题。
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();
                 e.currentTarget.form?.requestSubmit();
               }
@@ -776,9 +783,9 @@ export default function TeachingConversation({
               f.replyPending ||
               saving ||
               m.busy ||
-              (canAdvance && f.busy)
+              ((canAdvance || readyForCheck) && f.busy)
             }
-            onClick={canAdvance ? () => void safe(advance) : needsAIForCheck ? () => setSettings(true) : onRun}
+            onClick={canAdvance ? () => void safe(advance) : readyForCheck ? () => void safe(f.startRetest) : needsAIForCheck ? () => setSettings(true) : onRun}
           >
             {running
               ? "运行中…"
@@ -786,6 +793,8 @@ export default function TeachingConversation({
                 ? m.busy
                   ? "AI正在安排…"
                   : f.configured ? "下一项学习" : "连接AI再继续"
+                : readyForCheck
+                  ? "开始理解检验"
                 : needsAIForCheck
                   ? "连接AI，继续检验"
                   : task?.attemptId

@@ -533,6 +533,12 @@ for(const language of ["c","cpp","python"] as const){
   retestBank.push(item(language,"practice-array-check","全负数中的最大值",wrap(language,py?"values=[-5,-2,-8]\nmaximum=values[0]\nfor value in values:\n    if value>maximum:\n        maximum=value\nprint(maximum)":`int values[]={-5,-2,-8}; int maximum=values[0]; for(int i=1;i<3;i++) if(values[i]>maximum) maximum=values[i]; ${out(language,"maximum")}`),"-2",["0","-5"],"候选来自首元素，再通过比较更新；不能用不在数据里的0替代。"));
 }
 export function retestsFor(lesson: Lesson) {
+  if(lesson.topic==="while"){
+    // 新题使用独立 ID，已保存的旧版题目和历史答案继续按原题解释。
+    const base=lesson.language==="java" ? javaRetestsFor(lesson) : retestBank.filter(r=>r.language===lesson.language&&r.id.startsWith(`${lesson.language}-while-`));
+    const variant:AuditedRetest={id:`${lesson.language}-while-before-end-v1`,title:"换个求和范围",prompt:"从 1 加到 n 的前一个数。n = 4 时，最后加进去的是哪个数？",code:"",options:["2","3","4"],correct:1,expected:"3",explanation:"只加 1、2、3。循环条件写成 i < n 时，i 到 4 就会停止。",language:lesson.language};
+    return [variant,...base];
+  }
   if(lesson.language==="java")return javaRetestsFor(lesson);
   if(lesson.topic?.startsWith("practice-"))return retestBank.filter(r=>r.language===lesson.language&&r.id.startsWith(`${lesson.language}-${lesson.topic}-check-`));
   // Output-only entry lessons have not introduced assignment yet. Use their

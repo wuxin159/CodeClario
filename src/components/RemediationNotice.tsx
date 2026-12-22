@@ -3,12 +3,13 @@ import type {Remediation} from '../hooks/useRemediation';
 
 export function RemediationSuggestion({review,onStart,onDismiss,disabled=false}:{review:Remediation;onStart:()=>void;onDismiss:()=>void;disabled?:boolean}){
   const suggestion=review.suggestion;if(!suggestion)return null;
+  const array=suggestion.id==='array-index';
   return <section className="remediation-suggestion" aria-label="补学建议">
     <span className="remediation-eyebrow"><BookOpen size={14}/>这个知识点再巩固一下</span>
-    <h3>{suggestion.label}</h3><p>近期记录到 {suggestion.count} 次相关错误。建议先补学这节课，再回来继续。</p>
+    <h3>{suggestion.label}</h3><p>{array?'先用三个数看清位置是怎么编号的。回到原课，再判断这一步应该取哪两项。':`近期记录到 ${suggestion.count} 次相关错误。先复习这个知识点，再回来继续。`}</p>
     <details><summary>为什么推荐</summary>{suggestion.reasons.map((reason,i)=><p key={i}>{reason}</p>)}</details>
     <strong>{suggestion.lessonTitle}</strong>
-    <div className="remediation-actions"><button disabled={disabled||review.busy} onClick={onStart}>{review.busy?'正在准备…':'去补习这节课'}<ArrowRight size={14}/></button><button disabled={disabled||review.busy} onClick={onDismiss}>继续当前课</button></div>
+    <div className="remediation-actions"><button disabled={disabled||review.busy} onClick={onStart}>{review.busy?'正在准备…':array?'复习数组下标':'去补习这节课'}<ArrowRight size={14}/></button><button disabled={disabled||review.busy} onClick={onDismiss}>继续当前课</button></div>
     <small>当前任务和代码会保留</small>{review.error&&<p role="alert">{review.error}</p>}
   </section>;
 }

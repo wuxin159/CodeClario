@@ -4,8 +4,12 @@ import { python } from "@codemirror/lang-python";
 import { java } from "@codemirror/lang-java";
 import { Decoration, EditorView, type DecorationSet } from "@codemirror/view";
 import { StateEffect, StateField } from "@codemirror/state";
+import { syntaxHighlighting } from "@codemirror/language";
+import { codeSyntax } from "../codeSyntax";
 import { useEffect, useRef } from "react";
 import { type Language,languageName } from "../../shared/curriculum";
+
+const lightSyntax = syntaxHighlighting(codeSyntax);
 
 const markAI = StateEffect.define<number>();
 const aiHighlight = StateField.define<DecorationSet>({
@@ -47,7 +51,7 @@ export default function CodeEditor({
     <CodeMirror
       value={value}
       onChange={onChange}
-      theme="dark"
+      theme="light"
       height="100%"
       onCreateEditor={(view) => {
         editor.current = view;
@@ -56,6 +60,7 @@ export default function CodeEditor({
       extensions={[
         language === "python" ? python() : language === "java" ? java() : cpp(),
         EditorView.lineWrapping,
+        lightSyntax,
         aiHighlight,
       ]}
       basicSetup={{

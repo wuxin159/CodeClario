@@ -1,0 +1,19 @@
+.while-practice, .array-return-check { padding: 10px 16px; border-block: 1px solid #d8e0ea; background: #f6f8fb; color: #20344c; }
+.while-practice dl { margin: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 22px; }
+.while-practice dl > div { display: flex; align-items: baseline; gap: 7px; min-width: 0; }
+.while-practice dt { font-size: .8rem; color: #465d78; }
+.while-practice dd { margin: 0; font: 600 1rem ui-monospace, monospace; overflow-wrap: anywhere; max-width: min(26ch, 44vw); max-height: 2.6em; overflow: auto; }
+.while-practice p, .array-return-check p { margin: 3px 0; font-size: .875rem; }
+.while-practice-next, .array-return-options, .while-comparison { display: flex; gap: 8px 18px; align-items: center; flex-wrap: wrap; }
+.while-practice-next { justify-content: space-between; margin-top: 4px; }
+.while-practice button, .array-return-check button, .while-back { border: 1px solid #bdcde0; border-radius: 5px; padding: 5px 10px; background: white; color: #214f93; font-size: .875rem; min-height: 34px; }
+.while-practice button:hover, .array-return-check button:hover, .while-back:hover, .array-return-check button[aria-pressed=true] { background: #e8f0fc; border-color: #658ec6; }
+.while-back { align-self: flex-start; margin: 10px 12px 0; }
+.while-comparison { margin: 8px 0; padding: 7px 10px; border-inline-start: 2px solid #4078be; background: #e9f0fb; color: #204570; font-size: .875rem; }
+.array-return-options { margin: 6px 0; gap: 6px; }
+.cine-while-entry { color: #2557a0; justify-self: start; }
+@media (max-width: 760px) {
+  .while-practice { padding-inline: 10px; }
+  .while-practice dl { gap: 4px 12px; }
+  .while-practice button, .array-return-check button, .while-back { min-height: 42px; }
+}

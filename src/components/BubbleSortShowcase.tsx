@@ -1,3 +1,4 @@
+import { useSourceLines } from "../hooks/useSourceLines";
 import {languageName} from "../../shared/curriculum";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from "lucide-react";
@@ -14,6 +15,7 @@ import "../bubble-sort.css";
 const BubbleSource = memo(function BubbleSource({ language, code, line, swap, open, reduced, onToggle }: {
   language: Language; code: string; line: number; swap: boolean; open: boolean; reduced: boolean; onToggle: () => void;
 }) {
+  const lines = useSourceLines(code, language);
   const codeRef = useRef<HTMLPreElement>(null);
   useLayoutEffect(() => {
     const pre = codeRef.current;
@@ -40,7 +42,7 @@ const BubbleSource = memo(function BubbleSource({ language, code, line, swap, op
     <div className="bubble-source-title">{languageName(language)} · 排序核心</div>
     <pre ref={codeRef} tabIndex={0} aria-label="冒泡排序示例代码">
       <span className="bubble-code-cursor" aria-hidden="true"/>
-      {code.split("\n").map((text, index) => <span key={index} data-line={index + 1} className={(swap ? index + 1 >= 6 && index + 1 <= 8 : index + 1 === line) ? "is-current" : ""} aria-current={index + 1 === line ? "step" : undefined}><i>{index + 1}</i><code>{text}</code></span>)}
+      {lines.map((text, index) => <span key={index} data-line={index + 1} className={(swap ? index + 1 >= 6 && index + 1 <= 8 : index + 1 === line) ? "is-current" : ""} aria-current={index + 1 === line ? "step" : undefined}><i>{index + 1}</i><code>{text}</code></span>)}
     </pre>
   </div>;
 });

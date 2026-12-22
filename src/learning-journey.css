@@ -78,7 +78,7 @@
   .app-shell .learning-workspace.classroom-workspace[data-mode="code"] .task-code-observe .live-evidence,
   .app-shell .learning-workspace.classroom-workspace[data-mode="code"] .console-resizer { display:none; }
   .app-shell .learning-workspace.classroom-workspace[data-mode="code"] .study-console {
-    position:absolute; inset:0 0 0 auto; width:40%; height:100%; min-height:0; max-height:none; border-left:1px solid #3b4453;
+    position:absolute; inset:0 0 0 auto; width:40%; height:100%; min-height:0; max-height:none; border-left:1px solid var(--editor-line);
   }
   .app-shell .learning-workspace.classroom-workspace[data-mode="code"] .study-console-tabs { flex-wrap:wrap; gap:0 10px; padding-inline:10px; }
   .app-shell .learning-workspace.classroom-workspace[data-mode="code"] .study-console-tabs button { min-height:32px; }

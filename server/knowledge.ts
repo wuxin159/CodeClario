@@ -3,7 +3,7 @@ import {teachingPlan} from "../shared/teaching.ts";
 import {lessonIntroduction} from "../shared/lessonIntroduction.ts";
 import {conceptCards} from "./knowledgeCards.ts";
 
-export const knowledgeVersion="course-kb-20261110-v4";
+export const knowledgeVersion="course-kb-20261211-v5";
 export type KnowledgeHit={id:string;lessonId:string;title:string;excerpt:string;score:number;kind:"lesson"|"concept";concepts:string[]};
 const stop=new Set(["代码","当前","学生","问题","运行","结果","什么","一个","为什么","怎么","这个","那个","应该","可以","需要","理解"]);
 export function knowledgeTokens(text:string) {
@@ -33,6 +33,9 @@ export function searchKnowledgeDetailed(query:string,language:Language,limit=3,m
   if(language==="python"&&/\.copy\s*\(/.test(normalized)&&/\]\s*\[/.test(normalized))codeConcepts.add("python-shallow");
   if(language==="python"&&/\[[^\]\n]{0,20}:[^\]\n]{0,20}\]/.test(normalized))codeConcepts.add("slice-stop");
   if(language==="cpp"&&/\b(vector|reserve|capacity|push_back)\b/.test(normalized))codeConcepts.add("vector-size");
+  // “父类变量、子类对象、调用方法”同时出现时，明确指向运行时分派；父子类单独出现仍由原检索处理。
+  if(language==="java"&&/父类|父类型|基类/.test(normalized)&&/子类|实际对象|运行时类型/.test(normalized)
+    &&/调用.{0,12}方法|方法.{0,12}(调用|执行)|执行.{0,12}(实现|方法)/.test(normalized))codeConcepts.add("java-dispatch");
   const concepts=conceptCards.filter(c=>c.languages.includes(language)&&(codeConcepts.has(c.key)||c.aliases.some(a=>normalized.includes(a.toLowerCase()))));
   const lexical=idx.docs.map((doc,i)=>({doc,rankScore:tokens.reduce((sum,t)=>{const tf=idx.terms[i].get(t)??0;if(!tf)return sum;const idf=Math.log(1+(idx.docs.length-(idx.df.get(t)??0)+.5)/((idx.df.get(t)??0)+.5));return sum+idf*tf*2.2/(tf+1.2*(.25+.75*idx.lengths[i]/idx.average));},0)})).filter(x=>x.rankScore>0).sort((a,b)=>b.rankScore-a.rankScore||a.doc.id.localeCompare(b.doc.id)).slice(0,18);
   // 概念同义表达形成第二路候选，和BM25按排名融合；它不是向量模型或掌握概率。

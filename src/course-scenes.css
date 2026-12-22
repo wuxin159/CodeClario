@@ -27,17 +27,17 @@
 .ls-reading-route svg { color:#8ba5c6; flex:none; }
 .ls-output-flow { display:flex; position:relative; align-items:center; justify-content:center; gap:10px; min-height:35px; color:#6082b0; font-size:11px; }
 .ls-flow-text { position:absolute; right:10px; top:-12px; background:#dce9fc; color:#275490; border-radius:4px; padding:4px 8px; font:12px Consolas,monospace; }
-.ls-terminal { background:#1b2b3e; color:#ecf2fa; border-radius:7px; overflow:hidden; min-height:165px; }
-.ls-terminal header { display:flex; justify-content:space-between; padding:10px 12px; font-size:11px; color:#c1cfe1; border-bottom:1px solid #33445a; }
+.ls-terminal { background:#fff; color:#202b3e; border:1px solid #dbe3ef; border-radius:7px; overflow:hidden; min-height:165px; }
+.ls-terminal header { display:flex; justify-content:space-between; padding:10px 12px; font-size:11px; color:#365076; background:#f6f8fc; border-bottom:1px solid #dbe3ef; }
 .ls-terminal header small { font-size:10px; }
 .ls-terminal button { border:0; background:transparent; display:flex; text-align:left; gap:12px; align-items:center; width:100%; min-height:35px; padding:7px 12px; }
-.ls-terminal button:hover { background:#263d57; }
-.ls-terminal button small,.ls-caret > small { color:#91a7c3; font:11px Consolas,monospace; min-width:12px; }
+.ls-terminal button:hover { background:#e7f1ff; }
+.ls-terminal button small,.ls-caret > small { color:#62718a; font:11px Consolas,monospace; min-width:12px; }
 .ls-terminal button code { font-size:16px; white-space:pre-wrap; }
-.ls-terminal button > span { color:#95b6e5; font-size:16px; }
+.ls-terminal button > span { color:#36589d; font-size:16px; }
 .ls-caret { display:flex; align-items:center; gap:12px; padding:10px 12px; }
-.ls-caret i { width:2px; height:18px; background:#8ab6ff; }
-.ls-caret > span { color:#a8bbd3; font-size:11px; }
+.ls-caret i { width:2px; height:18px; background:#3465cd; }
+.ls-caret > span { color:#526382; font-size:11px; }
 .ls-assignment-rule { display:flex; flex-direction:column; gap:6px; }
 .ls-assignment-rule code { font-size:15px; }
 .ls-assignment-rule small { color:var(--ls-muted); font-size:11px; }

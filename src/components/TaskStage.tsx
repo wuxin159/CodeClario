@@ -1,3 +1,5 @@
+import { findLesson } from "../../shared/curriculum";
+import SourceBlock from "./SourceBlock";
 import SelectControl from "./SelectControl";
 import { useEffect, useState, type ReactNode } from "react";
 import {
@@ -264,7 +266,7 @@ export default function TaskStage({
             }
           </span>
           <h3>{d.title}</h3>
-          <TeachingText text={d.summary} />
+          <TeachingText language={findLesson(lessonId)?.language} text={d.summary} />
           {d.hypothesis && (
             <p className="stage-hypothesis">待确认：{d.hypothesis}</p>
           )}
@@ -379,7 +381,7 @@ export default function TaskStage({
           <small>迁移检验 · 不修改原课程代码</small>
           <h3>{task.retest.title}</h3>
           <p>{task.retest.prompt}</p>
-          <pre>{task.retest.code}</pre>
+          <SourceBlock language={findLesson(lessonId)?.language} code={task.retest.code} />
           <form
             onSubmit={(e) => {
               e.preventDefault();

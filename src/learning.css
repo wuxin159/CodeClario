@@ -1265,10 +1265,6 @@
   padding: 15px;
   border-radius: 8px;
 }
-.attempt-detail .snapshot-code {
-  background: #1d212c;
-  color: #d0d6e6;
-}
 .attempt-detail > p {
   font-size: 11px;
   color: #58617b;

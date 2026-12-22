@@ -334,8 +334,8 @@
   margin-top: 5px;
 }
 .flow-retest > pre {
-  background: #212633;
-  color: #dee1ea;
+  background: #fff;
+  color: #20242b;
   padding: 12px;
   border-radius: 5px;
   font:
@@ -634,8 +634,8 @@
 .flow-history-detail pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  background: #232835;
-  color: #dce0eb;
+  background: #f7f9fd;
+  color: #202b3e;
   padding: 14px;
   border-radius: 5px;
   margin: 9px 0;

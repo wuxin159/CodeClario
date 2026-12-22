@@ -52,7 +52,7 @@
 .jd-implementations { display:flex; gap:10px; }
 .jd-implementations button { flex:1; display:flex; flex-direction:column; gap:8px; border:1px solid #dce4ee; background:#f6f8fb; border-radius:7px; padding:12px; font-size:12px; }
 .jd-implementations button.chosen { border:2px solid #548dc6; background:#e5f0fc; }
-.jd-selected-body { background:#183047; color:#e0edfa; padding:14px; margin:0; border-radius:7px; font:13px/1.7 Consolas,monospace; white-space:pre-wrap; }
+.jd-selected-body { background:#fff; color:#20242b; padding:14px; margin:0; border-radius:7px; font:13px/1.7 Consolas,monospace; white-space:pre-wrap; }
 .jd-try-box,.jd-finally { display:flex; flex-direction:column; gap:8px; align-items:center; padding:12px; background:#edf3fb; border-radius:8px; font-size:13px; }
 .jd-exception-branches { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
 .jd-exception-branches button { display:flex; flex-direction:column; gap:10px; align-items:flex-start; padding:14px; border:1px solid #dce3ec; background:#f8f9fb; border-radius:8px; opacity:.6; font-size:13px; }

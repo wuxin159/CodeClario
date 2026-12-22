@@ -25,7 +25,7 @@ export default function ScreenshotQuestion({lesson,userId,configured,onConnect,o
     } catch(e) {if(!c.signal.aborted&&version.current===current)setError((e as Error).message);}
     finally {if(version.current===current)setBusy(false);}
   }
-  const showAnswer=(value:ImageQuestionResult)=><><div className="image-observation"><b>图片中看到的内容</b><TeachingText text={value.observed}/></div><TeachingText text={value.explanation}/>{value.uncertainty&&<p className="image-uncertainty">需要确认：{value.uncertainty}</p>}{value.question&&<p className="teacher-question">{value.question}</p>}{value.sources.length>0&&<details><summary>参考的课程资料</summary>{value.sources.map(s=><p key={s.id}><b>{s.title}</b><br/>{s.excerpt}</p>)}</details>}</>;
+  const showAnswer=(value:ImageQuestionResult)=><><div className="image-observation"><b>图片中看到的内容</b><TeachingText language={lesson.language} text={value.observed}/></div><TeachingText language={lesson.language} text={value.explanation}/>{value.uncertainty&&<p className="image-uncertainty">需要确认：{value.uncertainty}</p>}{value.question&&<p className="teacher-question">{value.question}</p>}{value.sources.length>0&&<details><summary>参考的课程资料</summary>{value.sources.map(s=><p key={s.id}><b>{s.title}</b><br/>{s.excerpt}</p>)}</details>}</>;
   return <section className="image-question-panel" aria-label="截图提问">
     <header><div><b>截图提问</b><small>结合「{lesson.title}」解释图片</small></div><button onClick={onClose} aria-label="返回课程对话"><X size={17}/></button></header>
     <p className="image-question-intro">上传题目、代码或报错截图，说说你想弄清哪一处。</p>

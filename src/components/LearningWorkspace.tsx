@@ -1,3 +1,4 @@
+import SourceBlock from "./SourceBlock";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import SelectControl from "./SelectControl";
 import LanguageMark from "./LanguageMark";
@@ -52,6 +53,9 @@ import TeachingText from "./TeachingText";
 import ExecutionReplay from "./ExecutionReplay";
 import { useTeachingFlow } from "../hooks/useTeachingFlow";
 import TeachingConversation from "./TeachingConversation";
+import { AfterArrayReview, WhilePractice } from "./WhilePractice";
+import { whileStop } from "../../shared/whileEvidence";
+import type { DiagnosticObservation } from "../../shared/diagnostics";
 import LiveEvidence from "./LiveEvidence";
 import ErrorLab from "./ErrorLab";
 import LessonGuide from "./LessonGuide";
@@ -101,6 +105,7 @@ type Props = {
   onRun: (r: RunResult) => void;
   onArchive: (result:RunResult,source:HTMLElement) => void;
   remediation:Remediation;
+  returnedArrayReview?: string;
   onRemediate:()=>void;
   onReviewResume:()=>void;
   onReviewReturn:(complete:boolean)=>void;
@@ -136,13 +141,18 @@ export default function LearningWorkspace(p: Props) {
     },
   );
   const [mobilePane, setMobilePane] = useState<"teach" | "code" | "observe">(mode==="code"||mode==="experiment"?"code":mode==="replay"?"observe":"teach");
+  const [codeOpened, setCodeOpened] = useState(mode === "code");
+  useEffect(() => { if (mode === "code") setCodeOpened(true); }, [mode]);
   useEffect(()=>{
     if(userId)try{sessionStorage.setItem(`codeclario:view:${userId}:${lesson.id}`,mode);}catch{/* 页签偏好不影响课程保存。 */}
   },[mode,userId,lesson.id]);
   const [questionRequest, setQuestionRequest] = useState<TeachingQuestionRequest>();
   function openPractice() {
     setMode("code");setPane("code");setMobilePane("code");
-    // 程序事件负责衔接演示与练习，不伪造一条学生的聊天回答。
+    // 切换面板不是新的作答。保留当前问题和进行中的讲解，避免再次请求同一道题。
+    if (flow.busy || flow.replyPending || flow.loading ||
+        (!flow.stale && (flow.task?.decision?.question || flow.task?.attemptId ||
+          flow.task?.trigger === "practice"))) return;
     void flow.beginPractice();
   }
   useEffect(() => {
@@ -159,9 +169,12 @@ export default function LearningWorkspace(p: Props) {
     if (mode === "experiment") setExperimentOpened(true);
   }, [mode]);
   const [coachTab, setCoachTab] = useState<"flow" | "chat">("flow");
+  const reading = useRef<HTMLDivElement>(null);
   const [resourcesOpen, setResourcesOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [observedLine, setObservedLine] = useState(0);
+  const [diagnosticReplay, setDiagnosticReplay] = useState<{ item: DiagnosticObservation; attemptId: string; stopStep?: number }>();
+  useEffect(() => { if (mode !== "replay") setDiagnosticReplay(undefined); }, [mode]);
   const [observedIndex, setObservedIndex] = useState(0),
     [replayIndex, setReplayIndex] = useState(0);
   useEffect(() => {
@@ -175,6 +188,7 @@ export default function LearningWorkspace(p: Props) {
     return () => window.removeEventListener("keydown", closeTools);
   }, []);
   const [replayFocus, setReplayFocus] = useState<{
+    attemptId: string;
     step: number;
     nonce: number;
     variable?: string;
@@ -219,7 +233,9 @@ export default function LearningWorkspace(p: Props) {
       if(!result){notify('正在恢复运行记录，请稍后再定位。');return;}
       const target=result?.trace?.steps[(focus.step??0)-1];
       if(stale||!target||(focus.line&&target.line!==focus.line)){notify('这条标注与当前运行不一致，请重新运行后查看。');return;}
+      setDiagnosticReplay(undefined);
       setReplayFocus({
+        attemptId: result.id,
         step: focus.step!,
         variable: focus.variable,
         nonce: Date.now(),
@@ -303,6 +319,31 @@ export default function LearningWorkspace(p: Props) {
     reviewHandled.current = reviewRequest;
   }, [reviewRequest, extraPracticeOpen]);
   const stale = !!result && (draft !== runCode || savedInput !== runInput);
+  const mainFocus = !stale && replayFocus?.attemptId === result?.id ? replayFocus : undefined;
+  const extraReplay = mode === "replay" && !stale && diagnosticReplay?.attemptId === result?.id ? diagnosticReplay : undefined;
+  const isWhile = lesson.topic === "while";
+  function openDiagnosticReplay(item: DiagnosticObservation) {
+    // 额外输入不能借用主运行的步骤。如果学生已改稿，就等新运行建立证据。
+    if (!result || stale || flow.stale || flow.task?.attemptId !== result.id || !item.trace) {
+      notify("这次验证和当前运行不一致，请先查看对应的运行结果。");
+      return;
+    }
+    const stop = whileStop(runCode, item.trace);
+    // 额外验证单独持有定位，不把另一组输入的步骤带回主运行。
+    setDiagnosticReplay({ item, attemptId: result.id, stopStep: stop?.step });
+    setMode("replay");setPane("visual");setMobilePane("observe");
+    requestAnimationFrame(() => document.getElementById("task-workbench")?.scrollIntoView({ block: "nearest" }));
+  }
+  function backToCode() {
+    setDiagnosticReplay(undefined);
+    setMode("code");setPane("code");setMobilePane("code");
+    requestAnimationFrame(() => {
+      // 页签只隐藏编辑器，已有光标和撤销记录仍由 CodeMirror 保留。
+      const editor = document.querySelector("#task-workbench .study-code-editor");
+      editor?.scrollIntoView({ block:"nearest" });
+      editor?.querySelector<HTMLElement>(".cm-content, textarea")?.focus({ preventScroll:true });
+    });
+  }
   const replayNote=staticReplayNote??(!stale&&result?.trace?.status==="unsupported"?result.trace.reason:undefined);
   const activeAIFocus =
     !flow.stale &&
@@ -311,14 +352,16 @@ export default function LearningWorkspace(p: Props) {
       ? flow.task.decision.focus
       : undefined;
   useEffect(() => {
-    if (activeAIFocus?.step)
+    if (result && activeAIFocus?.step && !isWhile && !extraReplay)
       setReplayFocus({
+        attemptId: result.id,
         step: activeAIFocus.step,
         variable: activeAIFocus.variable,
         nonce: Date.now(),
       });
     if (
       mode !== "experiment" &&
+      !isWhile && !extraReplay &&
       activeAIFocus?.step &&
       flow.task?.decision?.action === "visualize"
     ) {
@@ -336,14 +379,14 @@ export default function LearningWorkspace(p: Props) {
   }, [flow.task?.decision, flow.stale, result?.id]);
   useEffect(() => {
     const task = flow.task;
-    if (!task?.attemptId || result || !userId) return;
+    if (!task?.attemptId || result || running || !userId) return;
     const controller = new AbortController();
     fetch(`/api/learning/attempts/${task.attemptId}`, {
       signal: controller.signal,
     })
       .then((r) => r.json())
       .then((data) => {
-        if (!controller.signal.aborted && data.result) {
+        if (!controller.signal.aborted && !runController.current && data.result?.id === task.attemptId) {
           setResult(data.result);
           setRunCode(data.code);
           setRunInput(data.stdin);
@@ -351,7 +394,7 @@ export default function LearningWorkspace(p: Props) {
       })
       .catch(() => {});
     return () => controller.abort();
-  }, [flow.task?.id, userId]);
+  }, [flow.task?.attemptId, result?.id, running, userId]);
   useEffect(() => {
     setStudy(p.study ?? {});
   }, [p.study]);
@@ -449,13 +492,15 @@ export default function LearningWorkspace(p: Props) {
     void flow.onStudy();
   }
   async function run(showAnimation = false) {
-    if (running || flow.replyPending) return;
+    if (running || runController.current || flow.replyPending || flow.retestBusy) return;
     if (!userId) {
       p.onRequireAuth();
       return;
     }
     const code = draft,
       stdin = savedInput;
+    setDiagnosticReplay(undefined);
+    setReplayFocus(undefined);
     setMode("code");
     setMobilePane("code");
     setPane("code");
@@ -495,6 +540,7 @@ export default function LearningWorkspace(p: Props) {
     } catch (e) {
       if (!controller.signal.aborted) setRunError((e as Error).message);
     } finally {
+      if (runController.current === controller) runController.current = null;
       if (live.current) setRunning(false);
     }
   }
@@ -669,6 +715,7 @@ export default function LearningWorkspace(p: Props) {
         </div>
       </header>
       <RemediationBanner review={p.remediation} currentLessonId={lesson.id} onResume={p.onReviewResume} onReturn={p.onReviewReturn} onCheck={()=>{setMode('visual');setPane('visual');setMobilePane('observe');setReviewRequest(v=>v+1);}}/>
+      {p.returnedArrayReview && <AfterArrayReview key={p.returnedArrayReview}/>}
       {adoptError && <p role="alert" className="task-warning">{adoptError}</p>}
       <nav className="task-mobile-navigation ui-marker-group" aria-label="任务工作区域">
         <SelectionMarker selection={mobilePane} selector={'button[aria-pressed="true"]'}/>
@@ -688,6 +735,16 @@ export default function LearningWorkspace(p: Props) {
       </nav>
       <div className={`learning-grid work-mode-${mode}`}>
         <TeachingConversation
+          onRead={index=>{
+            setResourcesOpen(true);
+            requestAnimationFrame(()=>{
+              const section = reading.current?.querySelectorAll("details")[index];
+              if (section) section.open = true;
+              const target = section?.querySelector("summary") ?? reading.current?.parentElement?.querySelector<HTMLElement>(".learning-goals");
+              target?.scrollIntoView({block:"center",behavior:"instant"});
+              target?.focus({preventScroll:true});
+            });
+          }}
           compact
           questionRequest={questionRequest}
           lesson={lesson}
@@ -703,7 +760,7 @@ export default function LearningWorkspace(p: Props) {
                     options,
                     stepIndex: position,
                   }
-                : !stale && result?.trace?.steps?.length
+                : !stale && !extraReplay && result?.trace?.steps?.length
                   ? {
                       kind: "execution",
                       attemptId: result.id,
@@ -719,6 +776,7 @@ export default function LearningWorkspace(p: Props) {
           userId={userId}
           onRun={() => void run()}
           onFocus={focusEvidence}
+          onDiagnosticReplay={isWhile ? openDiagnosticReplay : undefined}
           onHome={p.onHome}
           onRequireAuth={p.onRequireAuth}
           onFlush={p.onFlush}
@@ -727,7 +785,7 @@ export default function LearningWorkspace(p: Props) {
               <details className="course-review-example" open>
                 <summary>本题使用的课程示例</summary>
                 <small>课程模型，与当前编辑器程序分别记录。</small>
-                <pre>{scene.code}</pre>
+                <SourceBlock language={lesson.language} code={scene.code} />
               </details>
               <UnderstandingQuestion
                 key={activeMission?.id ?? "course"}
@@ -771,7 +829,7 @@ export default function LearningWorkspace(p: Props) {
             </ul>
             <small>建议基础：{plan.prerequisites.join("、")}</small>
           </section>
-          <div className="reading-sections">
+          <div className="reading-sections" ref={reading}>
             {plan.sections.map((s, i) => (
               <details key={s.title} open={i === 0 || undefined}>
                 <summary>{s.title}</summary>
@@ -813,7 +871,7 @@ export default function LearningWorkspace(p: Props) {
           {solution && (
             <div className="study-solution">
               <p>{lesson.hints[2]}</p>
-              <pre>{lesson.solution}</pre>
+              <SourceBlock language={lesson.language} code={lesson.solution} />
               <p>{plan.takeaway}</p>
               <button
                 onClick={() => {
@@ -878,11 +936,12 @@ export default function LearningWorkspace(p: Props) {
               className={"mode-replay " + (mode === "replay" ? "selected" : "")}
               aria-pressed={mode==='replay'}
               onClick={() => {
+                setDiagnosticReplay(undefined);
                 setMode("replay");
                 setPane("visual");
               }}
             >
-              <span className="mode-desktop-label">{replayNote?"回放说明":"我的代码动画"}</span><span className="mode-mobile-label">{replayNote?"回放说明":"真实回放"}</span>
+              <span className="mode-desktop-label">{replayNote?"回放说明":"真实回放"}</span><span className="mode-mobile-label">{replayNote?"回放说明":"真实回放"}</span>
             </button>
             <button
               className={"mode-experiment " + (mode === "experiment" ? "selected" : "")}
@@ -952,14 +1011,22 @@ export default function LearningWorkspace(p: Props) {
             </LessonVisualization>
           </div>
           {mode === "replay" && (
+            <>
+            {(isWhile || extraReplay) && <button className="while-back" type="button" onClick={backToCode}>返回代码</button>}
+            {extraReplay && <button className="while-back" type="button" onClick={() => setDiagnosticReplay(undefined)}>查看我的运行</button>}
             <ExecutionReplay
-              result={result}
+              language={lesson.language}
+              key={extraReplay ? `check:${extraReplay.item.id}` : `main:${result?.id}`}
+              result={extraReplay ? { id:`${result?.id}:${extraReplay.item.id}`, trace: extraReplay.item.trace } : result}
               code={runCode}
               stale={stale}
-              focus={replayFocus}
+              focus={extraReplay ? (extraReplay.stopStep ? { step: extraReplay.stopStep, nonce: 0 } : undefined) : mainFocus}
               context={`${pane}:${mode}:${flow.busy}:${visualFocus}`}
-              onViewedStep={setReplayIndex}
+              onViewedStep={extraReplay ? undefined : setReplayIndex}
+              diagnosticInput={extraReplay?.item.input}
+              showWhileComparison={isWhile}
             />
+            </>
           )}
           {(mode === "experiment" || experimentOpened) && (
             <div hidden={mode !== "experiment"}>
@@ -988,19 +1055,19 @@ export default function LearningWorkspace(p: Props) {
             </div>
             <div className="task-code-observe">
               <div className="study-code-editor">
-                  <CodeEditor
+                  {(codeOpened || mode === "code") && <CodeEditor
                     value={draft}
                     onChange={p.onDraft}
                     language={lesson.language}
                     highlightLine={
                       activeAIFocus?.line ?? (!stale ? observedLine : undefined)
                     }
-                  />
+                  />}
               </div>
               <LiveEvidence
                 result={result}
                 stale={stale}
-                focus={replayFocus}
+                focus={mainFocus}
                 onStep={setObservedLine}
                 onViewedStep={setObservedIndex}
               />
@@ -1055,13 +1122,13 @@ export default function LearningWorkspace(p: Props) {
               </span>
               {!replayNote&&<button
                 className="code-animation-run"
-                disabled={running || flow.replyPending}
+                disabled={running || flow.replyPending || flow.retestBusy}
                 onClick={() => void run(true)}
               >
                 运行并回放
               </button>}
               <button
-                disabled={running || flow.replyPending}
+                disabled={running || flow.replyPending || flow.retestBusy}
                 onClick={() => void run()}
               >
                 {running ? (
@@ -1071,8 +1138,8 @@ export default function LearningWorkspace(p: Props) {
                 )}
                 {running
                   ? "运行中…"
-                  : flow.replyPending
-                    ? "正在记录回答…"
+                  : flow.replyPending || flow.retestBusy
+                    ? "正在保存本次作答…"
                     : "运行代码"}
               </button>
             </div>
@@ -1086,6 +1153,27 @@ export default function LearningWorkspace(p: Props) {
                 {runError}
               </p>
             )}
+            {isWhile && result && !stale && !running && <WhilePractice result={result} code={runCode} input={runInput}
+              onReplay={(step,line,source)=>focusEvidence({source:"execution",step,line,variable:"i"},source)}
+              onSamples={()=>{
+                setConsoleTab("tests");
+                requestAnimationFrame(()=>consoleRef.current?.scrollIntoView({block:"nearest"}));
+              }}
+              mayRetest={flow.task?.attemptId === result.id && flow.task.retestAvailable !== false && !flow.task.retestResult?.correct}
+              alreadyRetesting={Boolean(flow.task?.retest)}
+              retestBusy={flow.busy || flow.retestBusy}
+              onRetest={async()=>{
+                try {
+                  if (!flow.task?.retest && !await flow.startRetest()) return;
+                  setMobilePane("teach");
+                  requestAnimationFrame(()=>{
+                    const question=document.getElementById("current-migration-check");
+                    question?.scrollIntoView({block:"nearest"});
+                    question?.focus({preventScroll:true});
+                  });
+                } catch(e) { flow.setError((e as Error).message);setMobilePane("teach"); }
+              }}/>
+            }
             <ConsoleResizeHandle target={consoleRef} height={consoleHeight} onHeight={setConsoleHeight}/>
             <div className="study-console" ref={consoleRef}>
               <div className="study-console-tabs ui-marker-group ui-marker-line">
@@ -1247,7 +1335,7 @@ export default function LearningWorkspace(p: Props) {
                         : "课程提示"}
                 </span>
                 <div>
-                  <TeachingText text={m.content} />
+                  <TeachingText language={lesson.language} text={m.content} />
                 </div>
                 {m.context?.revision && m.context.revision !== revision && (
                   <small className="old-message">基于旧版本代码或输入</small>

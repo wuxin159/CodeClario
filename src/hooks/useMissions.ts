@@ -26,10 +26,13 @@ export function useMissions(userId?: string) {
         value = await response.json();
       if (!response.ok || value.userId !== userId)
         throw new Error(value.error || "任务读取失败。");
-      if (current.current === userId && sequence.current === seq)
+      if (current.current === userId && sequence.current === seq) {
+        // 从今日安排进入新任务后，先前规划失败的提示已不适用于当前课堂。
+        setError("");
         setData(value);
+      }
     } catch (e) {
-      if (current.current === userId) setError((e as Error).message);
+      if (current.current === userId && sequence.current === seq) setError((e as Error).message);
     } finally {
       if (current.current === userId && sequence.current === seq) {
         setResolvedUser(userId);

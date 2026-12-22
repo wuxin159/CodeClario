@@ -1,4 +1,3 @@
-import {languageName} from "../../shared/curriculum";
 import {extensionFor} from "../../shared/courseExtensions";
 import type {AuthoredCourse} from "../../shared/authoredCourse";
 import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from "react";
@@ -207,9 +206,7 @@ export default function LessonVisualization({
           toLine={frame.to.line}
           progress={reduced ? 0 : frame.progress}
           reduced={reduced}
-          language={
-            languageName(lesson.language)
-          }
+          language={lesson.language}
         />
         </div>
         {showSource&&<div className="lesson-splitter" role="separator" tabIndex={0} aria-label="调整代码与图形宽度" aria-orientation="vertical" aria-valuemin={25} aria-valuemax={55} aria-valuenow={sourceShare}

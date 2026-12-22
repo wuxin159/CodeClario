@@ -1,3 +1,4 @@
+import SourceBlock from "./SourceBlock";
 import SelectControl from "./SelectControl";
 import { useEffect, useState } from "react";
 import {
@@ -307,7 +308,7 @@ export default function TeachingFlowPanel({
             </button>
           </div>
           <h3>{decision.title}</h3>
-          <TeachingText text={decision.summary} />
+          <TeachingText language={findLesson(task.lessonId)?.language} text={decision.summary} />
           {decision.hypothesis && (
             <p className="flow-hypothesis">待确认：{decision.hypothesis}</p>
           )}
@@ -438,7 +439,7 @@ export default function TeachingFlowPanel({
         <section className="flow-retest">
           <h3>{task.retest.title}</h3>
           <p>{task.retest.prompt}</p>
-          <pre>{task.retest.code}</pre>
+          <SourceBlock language={findLesson(task.lessonId)?.language} code={task.retest.code} />
           <form
             onSubmit={(e) => {
               e.preventDefault();

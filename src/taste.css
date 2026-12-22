@@ -1989,7 +1989,7 @@
 }
 .account-dialog form > button,
 .account-dialog .account-submit {
-  background: #20242b !important;
+  background: #20242b;
   color: #fff;
   box-shadow: none;
   min-height: 42px;

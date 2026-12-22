@@ -1,27 +1,36 @@
+import { useSourceLines } from "../hooks/useSourceLines";
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
-import type { RunResult } from "../../shared/curriculum";
+import type { Language, RunResult } from "../../shared/curriculum";
 import { useScenePlayback } from "../hooks/useScenePlayback";
 import {useReducedMotion} from "../hooks/useReducedMotion";
 import SelectControl from "./SelectControl";
 import ExecutionDiagram from "./ExecutionDiagram";
 import {useBriefMotion} from "../hooks/useBriefMotion";
+import { whileComparison } from "../../shared/whileEvidence";
 
 export default function ExecutionReplay({
+  language,
   result,
   code,
   stale,
   focus,
   context,
   onViewedStep,
+  showWhileComparison = false,
+  diagnosticInput,
 }: {
-  result: RunResult | null;
+  result: Pick<RunResult, "id" | "trace"> | null;
+  language: Language;
   code: string;
   stale: boolean;
   focus?: { step: number; nonce: number; variable?: string };
   context: string;
   onViewedStep?: (index: number) => void;
+  showWhileComparison?: boolean;
+  diagnosticInput?: string;
 }) {
+  const lines = useSourceLines(code, language);
   const [position, setPosition] = useState(0);
   const reduced = useReducedMotion();
   const source = useRef<HTMLDivElement>(null);
@@ -54,6 +63,7 @@ export default function ExecutionReplay({
   }, [focus?.nonce]);
   const step = steps[position],
     previous = steps[Math.max(0, position - 1)];
+  const comparison = showWhileComparison ? whileComparison(code, trace, position) : null;
   const stepMotion=useBriefMotion(`${result?.id}:${position}`,540);
   useEffect(
     () => onViewedStep?.(position),
@@ -98,9 +108,10 @@ export default function ExecutionReplay({
   return (
     <div className="execution-replay" data-step-motion={stepMotion}>
       <div className="replay-provenance">
-        <b>学生代码 · 真实执行回放</b>
-          <small>绑定本次代码与标准输入</small>
+        <b>{diagnosticInput === undefined ? "学生代码 · 真实执行回放" : "额外验证 · 真实执行回放"}</b>
+        <small>{diagnosticInput === undefined ? "绑定本次代码与标准输入" : `输入 ${diagnosticInput} · 不计成绩`}</small>
       </div>
+      {comparison && <div className="while-comparison" aria-label="本步循环条件">{comparison.afterLoop&&<span>退出循环后</span>}<code>i = {comparison.i}</code><code>n = {comparison.n}</code><strong><code>{comparison.i} {comparison.op} {comparison.n}</code> {comparison.holds ? "成立" : "不成立"}</strong></div>}
       {stale && (
         <p className="flow-stale">当前编辑内容已变化，此处为旧版本快照。</p>
       )}
@@ -163,7 +174,7 @@ export default function ExecutionReplay({
             : "捕获到异常事件"}
         <button className="replay-source-toggle" aria-expanded={sourceOpen} onClick={()=>{sourceChoice.current=true;setSourceOpen(v=>!v);}}>{sourceOpen?"收起代码":"显示本次代码"}</button>
       </p>
-      {!sourceOpen&&<pre className="replay-current-line">{code.split("\n")[step.line-1]}</pre>}
+      {!sourceOpen&&<pre className="replay-current-line">{lines[step.line-1]}</pre>}
       {trace.notice && (
         <details className="trace-provenance">
           <summary>这份回放怎样采集</summary>
@@ -172,7 +183,7 @@ export default function ExecutionReplay({
       )}
       <div className={`replay-stage ${sourceOpen?"":"source-collapsed"}`}>
         {sourceOpen&&<div className="replay-source" ref={source}>
-          {code.split("\n").map((line, i) => (
+          {lines.map((line, i) => (
             <div
               key={i}
               data-line={i + 1}

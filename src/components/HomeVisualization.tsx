@@ -92,7 +92,7 @@ export default function HomeVisualization() {
         fromLine={frame.from.line}
         toLine={frame.to.line}
         progress={reduced ? 0 : frame.progress}
-        language="Python"
+        language="python"
         reduced={reduced}
       />
       <TeachingCanvas

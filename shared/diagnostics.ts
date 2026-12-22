@@ -1,6 +1,7 @@
 import type {Lesson} from "./curriculum";
+import type {ExecutionTrace} from './flow.ts';
 export type DiagnosticCase={id:string;title:string;input:string;expected:string};
-export type DiagnosticObservation=DiagnosticCase & {reason:string;stdout:string;stderr:string;status:string;durationMs:number;matches:boolean|null;reused:boolean};
+export type DiagnosticObservation=DiagnosticCase & {reason:string;stdout:string;stderr:string;status:string;durationMs:number;matches:boolean|null;reused:boolean;trace?:ExecutionTrace};
 export function diagnosticCases(lesson:Lesson):DiagnosticCase[] {
   // 按已审校的知识点与任务提供输入，不把不同语言的数字课号当成同一道题。
   let cases:DiagnosticCase[]=[];

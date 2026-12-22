@@ -182,10 +182,11 @@ const textField = (v: unknown, limit: number) =>
   !!v.trim() &&
   v.length <= limit &&
   !/完全掌握|已经掌握|已掌握|精通/.test(v);
-function validatePlan(value: any, candidates: string[], evidenceIds: string[]) {
+export function validatePlan(value: any, candidates: string[], evidenceIds: string[]) {
+  // “候选最大值”“候选元素”是课程术语，只有规划器的内部描述需要拦截。
   if (
     value &&
-    /候选|白名单|提示词|schema|不虚构/.test(
+    /候选(课程|列表|任务|集|清单|池|范围|选项|课时|项|ID)|白名单|提示词|schema|不虚构|内部校验|candidates/i.test(
       [value.title, value.objective, value.reason].join(" "),
     )
   )
@@ -199,21 +200,11 @@ function validatePlan(value: any, candidates: string[], evidenceIds: string[]) {
     );
   if(!Array.isArray(value.evidence)||!value.evidence.length||value.evidence.length>6||!value.evidence.every((id:unknown)=>typeof id==="string"&&evidenceIds.includes(id)))
     throw new Error("evidence只能包含以下原样证据ID，不能拼接字段名或解释文字："+JSON.stringify(evidenceIds));
-  if (
-    !value ||
-    !candidates.includes(value.lessonId) ||
-    !textField(value.title, 70) ||
-    !textField(value.objective, 250) ||
-    !textField(value.reason, 450) ||
-    !["diagnose", "practice", "review", "advance"].includes(value.strategy) ||
-    !Array.isArray(value.evidence) ||
-    !value.evidence.length ||
-    value.evidence.length > 6 ||
-    !value.evidence.every(
-      (id: unknown) => typeof id === "string" && evidenceIds.includes(id),
-    )
-  )
-    throw new Error("任务建议未通过课程与证据校验。");
+  for (const [key, limit] of [["title",70],["objective",250],["reason",450]] as const)
+    if (!textField(value[key], limit))
+      throw new Error(key + "必须为非空文本，最多" + limit + "字。仅描述实际通过的样例或检验，禁止使用“掌握”“精通”等能力结论。");
+  if (!["diagnose", "practice", "review", "advance"].includes(value.strategy))
+    throw new Error("strategy 只能选 diagnose、practice、review、advance 中的一个。");
   return {
     lessonId: value.lessonId,
     title: value.title,
@@ -456,7 +447,7 @@ export function missionRoutes(store: LearningDatabase) {
             { role: "user", content: JSON.stringify(observations) },
           ];
           messages[0].content +=
-            " title、objective、reason直接展示给学生。请用自然的教学语言，只说本次目标、上次已验证的结果及为什么选择下一步；不要出现候选、白名单、schema、提示词、内部校验、不虚构等实现或约束说明。";
+            " title、objective、reason直接展示给学生，分别不超过70、250、450字。用自然的教学语言，只说本次目标、上次已验证的结果及为什么选择下一步；不使用掌握、精通等能力结论，不出现候选课程列表、白名单、schema、提示词、内部校验、不虚构等实现或约束说明。evidence仅填1至6个上方列出的原样ID。";
           let plan: ReturnType<typeof validatePlan> | undefined;
           for (let round = 0; round < 2; round++) {
             const response = await fetchAI(config.base + "/chat/completions", {

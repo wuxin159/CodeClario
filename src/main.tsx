@@ -25,6 +25,9 @@ import "./select-controls.css";
 import "./workspace-motion.css";
 import "./continuity-motion.css";
 import "./remediation.css";
+import "./practice-evidence.css";
+import "./interface.css";
+import "./editor-light.css";
 
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

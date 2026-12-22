@@ -622,11 +622,6 @@
 .app-shell .study-center-tabs button {
   flex-shrink: 0;
 }
-.code-animation-run {
-  border: 1px solid #658db8 !important;
-  background: #243f60 !important;
-  color: #dcecff !important;
-}
 @media (max-width: 1000px) {
   .daily-welcome {
     gap: 20px;

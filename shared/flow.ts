@@ -95,6 +95,12 @@ export type TeachingDecision = {
   retestId?: string;
   nextLessonId?: string;
 };
+export function teachingSummary(decision: TeachingDecision): TeachingDecision {
+  if (!decision.diagnostics?.some(item => item.trace)) return decision;
+  // 历史列表只需要输入、输出和解释。当前课的执行轨迹从当前教学任务读取。
+  return { ...decision, diagnostics: decision.diagnostics.map(({ trace: _trace, ...item }) => item) };
+}
+
 export type Retest = {
   id: string;
   title: string;

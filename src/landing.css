@@ -47,8 +47,13 @@
 .cine-hero-support .cine-actions { gap:10px 12px; }
 .cine-hero-support .cine-button { gap:12px; padding-inline:12px; }
 .cine-button { display:inline-flex; justify-content:center; align-items:center; gap:20px; min-height:54px; padding:13px 24px; border:0; border-radius:5px; font-size:15px; font-weight:550; white-space:nowrap; transition:transform .18s var(--cine-ease),background .18s; }
-.cine-button-light { background:#f4f7fb; color:#101b29!important; }
-.cine-button-light:hover { background:#dce8fa; }
+/* 横幅已使用品牌蓝，反白按钮在弹窗打开时也保留清晰轮廓。 */
+.cine-button-inverse { background:#fff; color:#1946a6; border-radius:11px; box-shadow:0 5px 14px -6px #092e7980; }
+.cine-button-inverse:focus-visible { outline:3px solid white; outline-offset:4px; }
+@media (hover:hover) {
+  .cine-button-inverse:enabled:hover { background:#edf3ff; color:#123987; transform:translateY(-1px); }
+}
+.cine-button-inverse:enabled:active { transform:scale(.98); background:#dfeaff; }
 .cine-hero .cine-button-light { background:#245dd8; color:#fff!important; }
 .cine-hero .cine-button-light:hover { background:#1d4cad; }
 .cine-button:active { transform:scale(.98); }

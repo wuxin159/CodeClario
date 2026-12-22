@@ -1,3 +1,5 @@
+import { useSourceLines } from "../hooks/useSourceLines";
+import { findLesson } from "../../shared/curriculum";
 import {useEffect,useRef,useState} from "react";
 import {ArrowLeft,ArrowRight,X} from "lucide-react";
 import {conceptWalk,conceptContrast,contrastForLesson,contrastChoices,type ExplorationObject} from "../../shared/conceptExplorations";
@@ -15,14 +17,15 @@ export default function ConceptExploreDialog({lessonId,mode,onClose}:{lessonId:s
     dialog?.showModal();
     return()=>{dialog?.close();if(previous?.isConnected)previous.focus({preventScroll:true});};
   },[]);
+  const code = (mode === "walk" ? walk?.code : contrast?.code) ?? "";
+  const lines = useSourceLines(code, findLesson(lessonId)?.language);
   if(mode==="walk"&&!walk||mode==="contrast"&&!contrast)return null;
   const moment=walk?.moments[step],title=mode==="walk"?walk!.title:contrast!.title;
-  const code=mode==="walk"?walk!.code:contrast!.code;
   return <dialog ref={ref} role="dialog" className="concept-explore-dialog" aria-labelledby="concept-explore-title" onKeyDown={e=>e.stopPropagation()} onCancel={e=>{e.preventDefault();onClose();}}>
     <header className="explore-header"><div><small>{mode==="walk"?"概念拆解 · 每次看清一个动作":"受控对照 · 先判断，再揭晓"}</small><h2 id="concept-explore-title">{title}</h2></div><button aria-label="关闭概念探究" onClick={onClose}><X size={20}/></button></header>
     <p className="explore-provenance">这是概念推演，不是调试器回放；不会改动你的代码，也不计入课程成绩。</p>
     {mode==="contrast"&&kind&&<div className="explore-variants" role="group" aria-label="对照条件">{contrastChoices[kind].map(option=><button key={option.value} aria-pressed={variant===option.value} onClick={()=>{setVariant(option.value);setRevealed(false);setGuess(undefined);}}>{option.label}</button>)}</div>}
-    <div className="explore-layout"><div className="explore-code"><span>本例代码</span><pre>{code.split("\n").map((line,i)=><div key={i} className={mode==="walk"&&moment?.line===i+1?"active":""}><small>{i+1}</small><code>{line||" "}</code></div>)}</pre></div>
+    <div className="explore-layout"><div className="explore-code"><span>本例代码</span><pre>{lines.map((line,i)=><div key={i} className={mode==="walk"&&moment?.line===i+1?"active":""}><small>{i+1}</small><code>{line||" "}</code></div>)}</pre></div>
       <div className="explore-stage">{mode==="walk"&&moment?<>
         <div className="explore-moment-title"><span>{step+1} / {walk!.moments.length}</span><b>{moment.title}</b></div>
         {lessonId==="python-10"&&<div className="explore-snapshot"><small>右侧值快照</small><strong>{moment.snapshot?`(${moment.snapshot.join(", ")})`:"尚未求值"}</strong></div>}

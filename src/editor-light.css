@@ -1,0 +1,170 @@
+/* 课堂和错误实验共用编辑区。保留原有分栏、拖动和窄屏布局。 */
+.app-shell .classroom-workspace :is(.study-code-body,.error-lab) {
+  --editor-line:#dbe3ef;
+  --editor-surface:#f6f8fc;
+  --editor-ink:#202b3e;
+  --editor-note:#50617a;
+  color-scheme:light;
+}
+.app-shell .classroom-workspace :is(.study-code-body,.task-code-observe,.study-code-editor,.study-console,.experiment-editor,.editor-loading,.editor-recovery textarea) {
+  background:#fff;color:var(--editor-ink);border-color:var(--editor-line);
+}
+.app-shell .classroom-workspace .editor-recovery p {color:var(--editor-note)}
+.app-shell .classroom-workspace .experiment-editor {border:1px solid var(--editor-line)}
+/* 旧课堂主题对 CodeMirror 的底色使用了 important，选区和光标另交给浅色主题。 */
+.app-shell .classroom-workspace :is(.cm-editor,.cm-scroller,.cm-gutters) {
+  background:#fff!important;color:#20242b!important;
+}
+.app-shell .classroom-workspace .cm-gutters {color:#68758b!important;border-right:1px solid #e8edf5!important}
+.app-shell .classroom-workspace .cm-scroller {font-family:Consolas,"Cascadia Mono",monospace}
+.app-shell .classroom-workspace :is(.cm-activeLine,.cm-activeLineGutter) {background:#2878d713!important}
+.app-shell .classroom-workspace .cm-activeLineGutter {color:#1b4e93}
+.app-shell .classroom-workspace .cm-ai-focus {background:#6742ee1c!important;border-left-color:#6a4acc}
+.app-shell .classroom-workspace .cm-editor.cm-focused .cm-selectionLayer .cm-selectionBackground {background:#bad9fc}
+.app-shell .classroom-workspace .cm-content {caret-color:#143f82}
+.app-shell .classroom-workspace .cm-cursor {border-left-color:#143f82}
+.app-shell .classroom-workspace .study-code-body :is(.study-editor-caption,.study-run-bar,.study-console-tabs) {
+  background:var(--editor-surface);border-color:var(--editor-line);color:var(--editor-note);
+}
+.app-shell .study-code-body .study-editor-caption :is(code,button) {color:#365076}
+.app-shell .study-code-body .study-editor-caption button:hover {background:#e3ebfc;color:#2345ac}
+.app-shell .classroom-workspace .study-code-body .study-run-bar>span {color:var(--editor-note)}
+.app-shell .classroom-workspace .study-run-bar .code-animation-run:not(:disabled) {
+  color:#284a9d;background:white;border:1px solid #b7c9e7;box-shadow:none;
+}
+.app-shell .classroom-workspace .study-run-bar .code-animation-run:hover:not(:disabled) {background:#e7efff;border-color:#859fe0}
+.app-shell .classroom-workspace .study-run-bar button:disabled {background:#e6ebf3;color:#52637a;opacity:1;box-shadow:none}
+.app-shell .study-code-body .console-resizer {background:#f0f4fa;border-color:var(--editor-line)}
+.app-shell .study-code-body .console-resizer>span {background:#8194b0}
+.app-shell .study-code-body .console-resizer:is(:hover,:focus-visible) {background:#dce7ff}
+
+/* 回放面板与控制台靠分隔线区分，定位、变量变化和运行错误各有语义色。 */
+.app-shell .classroom-workspace .study-code-body .live-evidence {background:#f8faff;color:var(--editor-ink);border-color:var(--editor-line)}
+.app-shell .study-code-body .live-evidence :is(header,.live-output,.live-step,details) {background:transparent;border-color:var(--editor-line)}
+.app-shell .study-code-body .live-evidence :is(header b,h3,.live-step b) {color:#263a58}
+.app-shell .study-code-body .live-evidence :is(header small,small,p,.live-output>span,summary,.live-values code) {color:var(--editor-note)}
+.app-shell .study-code-body .live-evidence .evidence-dot {background:#3961d6}
+.app-shell .study-code-body .live-evidence :is(.live-output,.live-values,details) pre {background:transparent;color:#194994}
+.app-shell .study-code-body .live-evidence input[type=range] {accent-color:#435dd0;color-scheme:light}
+.app-shell .study-code-body .live-values>div {background:white;border-color:var(--editor-line)}
+.app-shell .study-code-body .live-values>div.changed {background:#e7f2ff;border-left-color:#3977d3}
+.app-shell .study-code-body .live-values>div.focused {background:#efeaff;border-color:#8f73dc}
+.app-shell .study-code-body .code-ai-annotation {background:#f2efff;border-color:#d8d1fa}
+.app-shell .study-code-body .code-ai-annotation :is(span,p,button) {color:#493797}
+.app-shell .study-code-body .code-ai-annotation button {background:#fff;border-color:#c8bff8}
+
+.app-shell .study-code-body .study-console-tabs {--marker-line:#3454c5}
+.app-shell .study-code-body .console-test-count {color:inherit}
+.app-shell .classroom-workspace .study-console-tabs button {color:var(--editor-note)}
+.app-shell .classroom-workspace .study-console-tabs button.selected {color:#2947b2;border-color:#3454c5}
+.app-shell .study-code-body .study-console :is(.study-no-result,.study-no-result p,.study-stdin,.study-stdin>span,.study-real-output>span,.study-test-list>p,small) {color:var(--editor-note)}
+.app-shell .classroom-workspace .study-code-body .study-stdin textarea {background:#fff;color:var(--editor-ink);border-color:#bac9e1}
+.app-shell .study-code-body .study-console :is(h3,details,summary) {color:var(--editor-ink);border-color:var(--editor-line);background:#fff}
+.app-shell .study-code-body .study-console .correct {color:#116647;background:#def7eb}
+.app-shell .study-code-body .study-console .retry {color:#95440d;background:#fff0d9}
+.app-shell .study-code-body .study-console pre {background:var(--editor-surface);color:var(--editor-ink);border-color:var(--editor-line)}
+.app-shell .study-code-body .live-evidence .task-warning,.app-shell .study-code-body .result-stale {background:#fff6e6;color:#864608}
+.app-shell .classroom-workspace .study-code-body :is(.study-console pre.study-error,.study-error) {background:#fff2f2;color:#a12632;border-color:#f1c2c6}
+
+.cc-syntax-keyword {color:#0000bb}
+.cc-syntax-control {color:#872084}
+.cc-syntax-type {color:#146e68}
+.cc-syntax-name {color:#064b85}
+.cc-syntax-function {color:#76500b}
+.cc-syntax-string {color:#a31515}
+.cc-syntax-number {color:#087052}
+.cc-syntax-comment {color:#347133}
+.cc-syntax-meta {color:#694195}
+.cc-syntax-invalid {color:#b42318;text-decoration:underline wavy}
+
+/* 保持播放指示器的原有几何与位移动画，只更换阅读表面和行标。 */
+:is(.motion-source,.replay-source,.bubble-source,.replay-current-line) {
+  --source-active:#e7f1ff;
+  --source-accent:#3465cd;
+  color-scheme:light;
+}
+.app-shell .classroom-workspace .motion-stage .motion-source,
+.app-shell .classroom-workspace .motion-source pre,
+.app-shell .classroom-workspace .replay-source,
+.home-data-demo .motion-stage .motion-source,
+.home-data-demo .motion-source pre,
+.bubble-showcase .bubble-source {
+  background:white;color:#20242b;
+}
+.app-shell .classroom-workspace .motion-stage .motion-source,
+.app-shell .classroom-workspace .replay-source {box-shadow:inset 0 0 0 1px #dbe3ef}
+.app-shell .classroom-workspace .motion-source .scene-source-caption,
+.home-data-demo .motion-source .scene-source-caption,
+.bubble-showcase .bubble-source-title {
+  background:#f6f8fc;color:#365076;border-bottom:1px solid #dbe3ef;
+}
+.bubble-showcase .bubble-source {box-shadow:inset 1px 0 #dbe3ef}
+.bubble-showcase .bubble-code-toggle {color:#284984;background:#f6f8fc;border-top:1px solid #dbe3ef}
+.execution-replay .replay-source code {font-family:inherit}
+.bubble-showcase .bubble-source pre>span[data-line] {color:#20242b}
+.bubble-showcase .bubble-source pre>.bubble-code-cursor {background:linear-gradient(90deg,var(--source-accent) 0 3px,var(--source-active) 3px)}
+.motion-stage .motion-source pre,.execution-replay .replay-source,.bubble-showcase .bubble-source pre {
+  scrollbar-color:#acbad0 transparent;font-family:Consolas,"Cascadia Mono",monospace;
+}
+.app-shell .classroom-workspace .motion-source-line>span,
+.app-shell .classroom-workspace .replay-source>div>span,
+.home-data-demo .motion-source-line>span,
+.bubble-showcase .bubble-source pre i {color:#68758b;opacity:1;font-variant-numeric:tabular-nums}
+.app-shell .classroom-workspace .motion-source pre>.motion-code-indicator,
+.home-data-demo .motion-source pre>.motion-code-indicator,
+.app-shell .classroom-workspace .replay-source>div.active,
+.app-shell .execution-replay .replay-current-line {
+  background:var(--source-active);border-left:3px solid var(--source-accent);color:#20242b;
+}
+.app-shell .classroom-workspace .motion-source-line[aria-current=step]>span,
+.app-shell .classroom-workspace .replay-source>div.active>span,
+.bubble-showcase .bubble-source pre>span.is-current i {color:#1b4e93;font-weight:600}
+
+/* 展示历史快照与课程代码时只渲染文本，输入、输出和错误另用语义色区分。 */
+#root pre.source-block,
+#root :is(.attempt-io>div,.flow-history-detail,.study-task,.teacher-run-note,.teacher-diagnostic)>pre {
+  background:#f7f9fd;color:#202b3e;border:1px solid #dbe3ef;border-radius:9px;
+  padding:10px 12px;font:13px/1.75 Consolas,"Cascadia Mono",monospace;
+  max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;tab-size:4;
+}
+#root pre.source-block {background:white}
+#root pre.source-block>code {display:block;background:none;color:inherit;padding:0;font:inherit;white-space:inherit}
+#root .attempt-detail pre.study-error {background:#fff3f3;color:#a12632;border-color:#f1c2c6}
+#root .teaching-inline {font: .95em Consolas,monospace;padding:1px 4px;border-radius:4px;background:#edf3ff;color:#244c9a;overflow-wrap:anywhere}
+.teaching-snippet {border:1px solid #dbe3ef;border-radius:10px;margin:10px 0;background:white;overflow:hidden}
+.teaching-snippet .snippet-tools {display:flex;align-items:center;justify-content:space-between;padding:3px 6px 3px 12px;background:#f4f7fd;border-bottom:1px solid #dbe3ef;font-size:12px;color:#435571}
+.teaching-snippet .snippet-tools button,.attempt-detail .attempt-return {
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;
+  padding:0 9px;color:#284996;font-size:12px;background:transparent;border:0;border-radius:7px;
+}
+.teaching-snippet .snippet-tools button:hover,.attempt-detail .attempt-return:hover {background:#e2eaff}
+#root .teaching-snippet pre.teaching-code {margin:0;border:0;border-radius:0;max-height:clamp(180px,35vh,340px)}
+.attempt-detail .attempt-return {background:#eff4ff;min-height:40px;padding:0 14px;font-size:13px}
+@media(max-width:760px) {
+  .teaching-snippet .snippet-tools button {min-height:40px}
+  .attempt-detail .attempt-return {width:100%;min-height:44px}
+}
+
+/* 快照先给出运行结论，窄屏把输入输出提到长代码之前。 */
+.attempt-detail .attempt-summary,.attempt-summary>div {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.attempt-detail .attempt-summary {justify-content:space-between;margin-bottom:10px;color:#495e7c;font-size:12px}
+.attempt-summary strong {border-radius:6px;padding:5px 9px}
+.attempt-summary .passed {background:#e4f6ee;color:#136447}
+.attempt-summary .review {background:#fff2dd;color:#874308}
+.attempt-comparison {display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:18px}
+.attempt-comparison pre {margin:0}
+.attempt-comparison .attempt-io {min-width:0}
+.attempt-mismatch {grid-column:1/-1;min-width:0}
+.attempt-mismatch dl {background:#fff9f0;border:1px solid #f2dbb8;border-radius:9px;padding:9px 12px;margin:0}
+.attempt-mismatch dl>div {display:grid;grid-template-columns:40px minmax(0,1fr);gap:6px;line-height:1.7;padding:3px 0}
+.attempt-mismatch dt {font-size:12px;color:#725029}
+.attempt-mismatch dd {font:13px/1.7 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;color:#202b3e}
+.attempt-mismatch dl>div:last-child dd {color:#9d321b;font-weight:600}
+.flow-history-detail pre.source-block {max-height:300px}
+@media(max-width:700px) {
+  .attempt-comparison {grid-template-columns:minmax(0,1fr);gap:0}
+  .attempt-io {grid-row:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+  .attempt-io :is(.attempt-error,p) {grid-column:1/-1}
+  .attempt-detail .attempt-comparison h3 {margin:14px 0 7px}
+  .attempt-detail h2 {font-size:19px;margin-bottom:14px}
+}

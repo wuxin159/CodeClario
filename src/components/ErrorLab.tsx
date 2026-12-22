@@ -169,6 +169,7 @@ export default function ErrorLab({
       ) : (
         record && (
           <ExecutionReplay
+            language={lesson.language}
             result={record.result}
             code={record.code}
             stale={record.code !== code || record.stdin !== input}

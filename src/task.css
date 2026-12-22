@@ -1572,7 +1572,7 @@ input[type="range"] {
   border: 1px solid var(--border);
 }
 .account-submit {
-  background: var(--accent) !important;
+  background: var(--accent);
 }
 .auth-brand {
   color: var(--accent);

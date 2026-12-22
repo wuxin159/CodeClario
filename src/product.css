@@ -1379,7 +1379,7 @@ body,
 }
 .account-dialog form > button,
 .account-dialog .account-submit {
-  background: #2563eb !important;
+  background: #2563eb;
   border-radius: 8px;
   min-height: 44px;
   transition:
@@ -1388,7 +1388,7 @@ body,
 }
 .account-dialog form > button:hover,
 .account-dialog .account-submit:hover {
-  background: #1d4ed8 !important;
+  background: #1d4ed8;
 }
 .account-dialog .account-footnote {
   font-size: 11px;

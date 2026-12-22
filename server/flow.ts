@@ -1,5 +1,8 @@
 import { fetchAI, parseAIJSON } from "./aiTransport.ts";
 import { Router } from "express";
+import { teachingSummary } from "../shared/flow.ts";
+import { teachingResponse } from "./teachingProgress.ts";
+import type { TeachingProgress } from "../shared/teachingProgress.ts";
 import { createHash, randomUUID } from "node:crypto";
 import { requireAccount, requireMatchingAccount } from "./accounts.ts";
 import { AccountError, type LearningDatabase } from "./database.ts";
@@ -882,6 +885,7 @@ async function decide(
   store: LearningDatabase,
   controller: AbortController,
   previous: ReturnType<typeof previousTaskEvidence>,
+  report: (progress: TeachingProgress) => void,
 ):Promise<TeachingDecision> {
   const config = aiConfig(userId);
   const attempt = task.attemptId ? store.attempt(userId, task.attemptId) : null;
@@ -904,6 +908,7 @@ async function decide(
     ? []
     : eligibleRetests(store, userId, lesson);
   const retrievalQuery = task.answers.at(-1)?.answer || [lesson.title,...lesson.concepts,task.comparison?.label??""].join(" ");
+  report({stage:"retrieval"});
   const retrieval = await retrieveKnowledge({query:retrievalQuery,language:lesson.language,userId,signal:controller.signal,lessonTitle:lesson.title});
   let sources = retrieval.hits;
   const usedTools = [retrieval.rewritten?"理解问题并检索课程资料":"检索审校课程资料"];
@@ -1226,6 +1231,7 @@ async function decide(
     ...(diagnosticOptions.length?[tool("run_diagnostic_case","选择一个额外输入验证当前错因假设，不改代码、不计成绩；同任务最多两个新输入，已有结果复用。",{caseId:{type:"string",enum:diagnosticOptions.map(c=>c.id)},reason:{type:"string",maxLength:120}},["caseId","reason"])]:[]),
   ];
   for (let round = 0; round < 3; round++) {
+    report({stage:"explanation"});
     const response = await fetchAI(config.base + "/chat/completions", {
       method: "POST",
       headers: {
@@ -1300,9 +1306,11 @@ async function decide(
             label="查询可用理解检验";ok=true;
           } else if(call.function.name==="run_diagnostic_case"&&diagnosticOptions.some(c=>c.id===args.caseId)) {
             label="运行额外输入验证";
-            const observation=await runDiagnosticCase(store,userId,lesson,task,args,controller.signal);
+            const observation=await runDiagnosticCase(store,userId,lesson,task,args,controller.signal,input=>report({stage:"diagnostic",input}));
             if(!diagnostics.some(d=>d.id===observation.id))diagnostics.push(observation);
-            extraEvidence.push("diagnostic");value={...observation,evidenceTag:"diagnostic",countsForCourse:false};
+            // 诊断轨迹只用于界面回放，模型只需对照本次输入和输出。
+            const {trace: _trace, ...facts}=observation;
+            extraEvidence.push("diagnostic");value={...facts,evidenceTag:"diagnostic",countsForCourse:false};
             label=observation.reused?"复用已完成的额外验证":"运行一个额外输入验证";ok=true;usedTools.push(label);
           }
         } catch(error) {
@@ -1417,6 +1425,7 @@ export function flowRoutes(store: LearningDatabase) {
       userId: req.user!.id,
       events: page.reverse().map((row) => {
         let payload = JSON.parse(row.payload_json);
+        if (row.kind === "decision") payload = teachingSummary(payload);
         if (row.kind === "run" && payload.attemptId) {
           const result = store.attempt(req.user!.id, payload.attemptId)?.result;
           payload = {
@@ -1506,6 +1515,14 @@ export function flowRoutes(store: LearningDatabase) {
     res.status(e instanceof AccountError ? e.status : 500).json({
       error: e instanceof Error ? e.message : "学习任务未完成，请重试。",
     });
+  function requirePassedRetestRun(userId: string, lesson: Lesson, task: LearningTask, expectedAttempt?: string) {
+    if (!task.attemptId || (expectedAttempt !== undefined && expectedAttempt !== task.attemptId))
+      throw new AccountError(409, "运行已变化，请查看最新结果再进行复测。");
+    if (!store.attempt(userId, task.attemptId)?.result.passed)
+      throw new AccountError(409, "当前代码的样例通过后才可以做变式题。");
+    if (!task.decision && lesson.topic !== "while")
+      throw new AccountError(409, "请先完成一次运行分析，再进行复测。");
+  }
   router.post("/flow/predict", requireMatchingAccount, (req, res) => {
     try {
       const lesson = source(req.body),
@@ -1570,8 +1587,7 @@ export function flowRoutes(store: LearningDatabase) {
     try {
       const lesson = source(req.body),
         task = current(req.user!.id, req.body);
-      if (!task.attemptId || !task.decision)
-        throw new AccountError(409, "请先完成一次运行分析，再进行复测。");
+      requirePassedRetestRun(req.user!.id, lesson, task, req.body.attemptId);
       const retest = retestsFor(lesson).find((r) => r.id === req.body.retestId);
       if (
         !retest ||
@@ -1620,6 +1636,7 @@ export function flowRoutes(store: LearningDatabase) {
   });
   router.post("/flow/analyze", requireMatchingAccount, async (req, res) => {
     const userId = req.user!.id;
+    const stream = teachingResponse(res, req.get("Accept"));
     let controller: AbortController | undefined,
       timer: ReturnType<typeof setTimeout> | undefined;
     try {
@@ -2021,8 +2038,8 @@ export function flowRoutes(store: LearningDatabase) {
       });
       timer = setTimeout(() => c.abort(), 45000);
       const before = task.updatedAt;
-      const decision = await decide(userId, lesson, task, store, c, previous);
-      if (c.signal.aborted) return;
+      const decision = await decide(userId, lesson, task, store, c, previous, stream.report);
+      if (c.signal.aborted) throw new AccountError(504, "分析已停止或超时，学习证据已保留。");
       const latest = flows.get(userId, task.id);
       // 等待模型期间学生可能继续操作；证据已更新时不能把过时讲解写回当前任务。
       if (!latest || latest.updatedAt !== before)
@@ -2067,15 +2084,11 @@ export function flowRoutes(store: LearningDatabase) {
             ? "reviewed"
             : "guiding";
       flows.save(userId, task, "decision", decision, key);
-      res.json({ task, cached: false });
+      stream.finish({ task, cached: false });
     } catch (e) {
-      if (!res.destroyed)
-        fail(
-          res,
-          controller?.signal.aborted
-            ? new AccountError(504, "分析已停止或超时，学习证据已保留。")
-            : e,
-        );
+      const error = controller?.signal.aborted
+        ? new AccountError(504, "分析已停止或超时，学习证据已保留。") : e;
+      stream.finish({ error:error instanceof Error ? error.message : "学习任务未完成，请重试。" }, error instanceof AccountError ? error.status : 500);
     } finally {
       if (timer) clearTimeout(timer);
       if (controller && active.get(userId) === controller)
@@ -2086,13 +2099,7 @@ export function flowRoutes(store: LearningDatabase) {
     try {
       const lesson = source(req.body),
         task = current(req.user!.id, req.body);
-      if (!task.attemptId || !task.decision)
-        throw new AccountError(409, "请先完成一次运行分析。");
-      if (!store.attempt(req.user!.id, task.attemptId)?.result.passed)
-        throw new AccountError(
-          409,
-          "请先修正当前编码任务并运行通过，再进行迁移复测。",
-        );
+      requirePassedRetestRun(req.user!.id, lesson, task, req.body.attemptId);
       if (!task.retest) {
         const next = eligibleRetests(store, req.user!.id, lesson)[0];
         if (!next)
@@ -2102,8 +2109,10 @@ export function flowRoutes(store: LearningDatabase) {
           );
         task.retest = publicRetest(next);
       }
-      task.state = "retesting";
-      flows.save(req.user!.id, task, "retest_start");
+      if (!task.retestResult?.correct && task.state !== "retesting") {
+        task.state = "retesting";
+        flows.save(req.user!.id, task, "retest_start");
+      }
       res.json({ task });
     } catch (e) {
       fail(res, e);

@@ -238,6 +238,9 @@ export function dailyRoutes(store: LearningDatabase) {
                     stale: activeProgress!.stale,
                     hasPrediction: !!activeProgress!.episode?.prediction,
                     hasRun: !!activeProgress!.episode?.attemptId,
+                    // 练习样例通过与整项任务通过是两种状态，不能从 canAdvance 推断运行失败。
+                    practicePassed: activeProgress!.stale || !activeProgress!.episode?.attemptId
+                      ? null : activeProgress!.episode.practicePassed,
                   },
                 }
               : null,

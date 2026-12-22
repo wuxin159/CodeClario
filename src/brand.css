@@ -53,12 +53,12 @@
 }
 .account-dialog form > button:not(:disabled),
 .account-dialog .account-submit:not(:disabled) {
-  background: var(--brand-action) !important;
+  background: var(--brand-action);
   color: #fff;
 }
 .account-dialog form > button:not(:disabled):hover,
 .account-dialog .account-submit:not(:disabled):hover {
-  background: var(--brand-action-hover) !important;
+  background: var(--brand-action-hover);
 }
 .app-shell .nav-item.active,
 .app-shell .growth-card,
@@ -66,10 +66,10 @@
 .app-shell .goal-languages > .selected,
 .app-shell .entry-diagnostic label:has(input:checked),
 .product-tabs button[aria-selected='true'] {
-  background: var(--brand-tint) !important;
+  background: var(--brand-tint);
 }
 .app-shell .nav-item.active:hover {
-  background: var(--brand-tint-hover) !important;
+  background: var(--brand-tint-hover);
 }
 .home-hero-copy h1 span:last-child {
   color: #2465dc;

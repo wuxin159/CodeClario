@@ -1,0 +1,264 @@
+/* 沿用现有布局和转场，只在共享表面与操作层统一颜色。 */
+:root {
+  --ground:#f4f7ff;
+  --raised:#eff3fd;
+  --active:#e5ecff;
+  --ink:#15284a;
+  --text:#162747;
+  --muted:#526382;
+  --border:#dce5f5;
+  --rule:#e7edf9;
+  --violet:#6240ca;
+  --flow:linear-gradient(112deg,#135bd6 0%,#4244dc 30%,#713bcb 51%,#4549da 72%,#145ed5 100%);
+  --lift:0 4px 10px #27487805,0 12px 34px -18px #26478626;
+}
+.app-shell .main-shell {
+  background:radial-gradient(ellipse at 92% 0%,#eceaff,transparent 38rem),linear-gradient(#edf4ff, var(--ground) 440px);
+}
+.app-shell .sidebar,.app-shell .topbar {background:#ffffffed;border-color:var(--border)}
+.app-shell .topbar .search-trigger,.app-shell .sidebar .growth-card {background:#f3f6ff;border-radius:12px;border-color:var(--border)}
+.app-shell .sidebar .nav-item.active {background:linear-gradient(105deg,#e2eeff,#efeaff);color:#314bc4;font-weight:650}
+.app-shell .sidebar .nav-item.active svg {color:#4645d4}
+.app-shell .avatar {background:#eaeaff;color:#4940bd}
+.app-shell :is(.page-content>h1,.task-home-heading h1,.mission-workspace-header h1,.course-card h3){color:var(--ink)}
+.app-shell :is(.task-home-primary,.course-card,.panel,.stats-grid,.teaching-conversation,.study-center) {
+  border:1px solid var(--border);border-radius:18px;box-shadow:var(--lift);background:white;
+}
+.app-shell .daily-welcome.modern-daily {
+  background:radial-gradient(ellipse at 85% -20%,#d5dbff 0%,transparent 55%),linear-gradient(115deg,#fff,#edf4ff 56%,#f2eeff);
+  border:1px solid #cfdbfa;border-radius:20px;box-shadow:var(--lift);
+}
+.app-shell .modern-daily .modern-daily-label,.app-shell .task-kicker,.app-shell .task-reason b {color:var(--violet);font-weight:650}
+.app-shell .modern-daily-toggle,.app-shell .modern-connect-entry {background:#ffffffdb;color:#423bb4;border:1px solid #d5dafa;border-radius:10px;padding:8px 13px}
+/* 侧栏收起时表单反而会变宽，按可用空间决定列数。 */
+.app-shell .goal-form {container:goal / inline-size}
+.app-shell .goal-form .goal-languages {display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.app-shell .goal-form .goal-languages>label {padding-inline:6px;gap:6px;white-space:nowrap}
+.app-shell .goal-form fieldset>label {display:flex;flex-direction:column;gap:8px;min-width:0}
+.app-shell .goal-form fieldset>label>input:not([type=radio]),
+.app-shell .goal-form fieldset>label>.cc-select,
+.app-shell .goal-form .cc-select-trigger {margin:0;min-height:44px;height:44px}
+.app-shell :is(.goal-form .goal-actions,.home-active-actions)>button {min-height:44px}
+.app-shell .home-active-actions {gap:10px;flex-wrap:wrap}
+.app-shell .home-active-actions>.text-button {color:#36548e}
+.app-shell .home-active-actions>.text-button:enabled:hover {color:#254fbb;text-decoration:underline}
+@container goal (width < 560px) {
+  .app-shell .goal-form .goal-languages {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .app-shell .goal-form fieldset {grid-template-columns:minmax(0,1fr)}
+  .app-shell .goal-form fieldset>label:nth-of-type(n) {grid-column:1/-1}
+}
+@container goal (min-width:560px) {
+  .app-shell .goal-form fieldset {grid-template-columns:minmax(0,1fr) 224px}
+  .app-shell .goal-form fieldset>label:nth-of-type(n) {grid-column:auto}
+}
+.app-shell .goal-languages label {background:#f8faff;border-color:var(--border);border-radius:10px}
+.app-shell .goal-languages label.selected,.app-shell .daily-time button[aria-pressed=true] {background:#edf1ff;color:#363db3;border-color:#8492eb}
+.app-shell .task-home-primary .task-reason,.app-shell .teacher-message .teacher-question {background:linear-gradient(110deg,#edf4ff,#f6f3ff);color:#2c3772;border-radius:12px}
+.app-shell .course-grid .course-card {
+  background:linear-gradient(160deg,var(--wash,#e1eeff),white 45%);padding:22px;
+}
+.course-card.purple {--wash:#eae5ff}
+.course-card.amber {--wash:#fff1d5}
+.course-card[data-language=java] {--wash:#ffe9e6}
+.app-shell .course-card .course-level {background:#ffffffba;color:#445675;border:1px solid #ffffff;border-radius:8px;padding:3px 9px}
+.app-shell .course-card-bottom button {background:#eaf0ff;color:#254fbb}
+.app-shell .progress-track i,.app-shell .activity-column .has-activity {background:var(--flow)}
+.app-shell .catalog-toolbar .filter-tabs {background:#eff3ff;border-radius:12px}
+.app-shell .filter-tabs button.selected,.app-shell .study-mode-tabs button.selected {color:#413bbf;background:#e5eaff;border-radius:8px;font-weight:650}
+.app-shell .lesson-list .lesson-row:hover {background:#f2f6ff}
+.app-shell .lesson-row .lesson-open {color:#2a50c2;font-weight:600}
+.app-shell .classroom-workspace .compact-teaching .teacher-header,.app-shell .lesson-guide {background:linear-gradient(108deg,#eaf2ff,#f4f1ff);border-color:#dce5ff}
+.app-shell .teacher-timeline .teacher-prose {color:#283959;line-height:1.85}
+.app-shell .teacher-message .teacher-purpose b,.app-shell .teacher-header b {color:#493ab3}
+.app-shell .teacher-composer form {background:#f6f8ff;border:1px solid #d6defb;border-radius:12px}
+.app-shell .teacher-timeline .student-message {background:#e9f1ff;color:#153670}
+.app-shell .teacher-inline-action,.app-shell .teacher-image-toggle,.app-shell .while-practice-next button {background:#ebeaff;color:#4134aa;border-radius:8px}
+.app-shell .study-center .study-mode-tabs {background:white}
+.app-shell .visual-controls .play-scene,.app-shell .replay-controls button:nth-child(2){background:#3447ca;color:white}
+.app-shell .learning-toolbar {border-color:#d9e3f6}
+.app-shell .study-center .visual-transport {border-color:var(--border)}
+.account-overlay {background:#1c2e594a;backdrop-filter:blur(7px)}
+.account-overlay .account-dialog {background:linear-gradient(158deg,#edf4ff,white 34%);border-radius:24px;box-shadow:0 24px 100px #16276e40}
+body :is(.account-field input,.goal-form input:not([type=radio]),.cc-select-trigger,.catalog-search,.daily-reply input) {border-radius:10px;border-color:#ccd8f0}
+body :is(button,a,input,textarea,summary):focus-visible {outline:3px solid #5964de;outline-offset:2px}
+/* 选中背景随已存在的测量标记移动，避免同时绘制两层。 */
+.app-shell .workspace-navigation,.app-shell .task-mobile-navigation,.app-shell .filter-tabs {
+  --marker-fill:linear-gradient(100deg,#deebff,#ebe6ff);
+}
+.app-shell .study-mode-tabs {--marker-line:var(--flow)}
+.app-shell .sidebar .nav-item:hover,.app-shell .sidebar-course>button:hover {background:#edf3ff}
+.app-shell .goal-languages .language-logo,.app-shell .goal-languages .language-logo img {width:22px;height:22px;display:block}
+.app-shell .goal-languages input {accent-color:#493fc9}
+.app-shell .goal-languages label:focus-within {outline:2px solid #5761dc}
+.app-shell .goal-form .goal-actions {flex-wrap:wrap;gap:10px}
+.app-shell .goal-actions .button.secondary {padding:0 18px;border:1px solid #d0dcf0;border-radius:11px;color:#254bb2;background:white}
+.app-shell .task-home-primary .task-connection-note {background:#f4f7fe;color:#465d81;border-radius:10px}
+.app-shell .home-task-track .reached span,.app-shell .modern-plan-step:not(.verified) {background:#e7eaff;color:#3b3abc;border-color:#c9cdfd}
+.app-shell .courses-page .course-card-bottom>button {width:auto;padding:0 10px;display:flex;gap:4px;align-items:center;border-radius:10px;flex-shrink:0}
+.app-shell .courses-page .course-card-bottom>button span {font-size:13px;color:inherit;white-space:nowrap}
+.app-shell .course-card-bottom>div {min-width:0;flex:1}
+.app-shell .courses-page .course-card:focus-within,.app-shell .courses-page .course-card:hover {border-color:#a2b5f0;box-shadow:0 12px 28px -12px #3558a139}
+.app-shell .course-card-bottom>button:hover {color:#fff;background:#384aca}
+.app-shell .course-catalog {scroll-margin-top:84px}
+.app-shell .catalog-count {color:#384db3;background:#eef3ff;padding:5px 10px;border-radius:9px}
+.app-shell .stats-grid strong {color:#3045ab;font-variant-numeric:tabular-nums}
+.app-shell .progress-page .stats-grid {background:linear-gradient(110deg,#fff,#f1f4ff)}
+body .cc-select-menu,.app-shell .search-modal,.app-shell .lesson-menu {border-color:#d2dcf4;box-shadow:0 15px 38px -12px #17367144;border-radius:14px}
+body .cc-select-option.is-active {background:#edf1ff;color:#3840b0}
+.account-dialog .auth-tabs .selected,.account-dialog .account-section-tabs .selected {color:#453bb9;border-color:#554acd}
+.app-shell .teacher-composer form:focus-within,.app-shell .catalog-search:focus-within {border-color:#6376de;box-shadow:0 0 0 3px #5068dc18}
+.app-shell .teacher-composer form textarea {background:transparent}
+.app-shell .teacher-timeline :is(.teacher-sources,.teacher-tool-evidence,.teacher-diagnostic) {background:#f4f7ff;border:1px solid #dee6f8;border-radius:10px;padding:8px 10px;overflow-wrap:anywhere}
+.app-shell .teacher-timeline :is(.teacher-sources,.teacher-tool-evidence) summary {cursor:pointer;color:#3945aa;font-weight:600}
+.app-shell .teacher-timeline .teacher-diagnostic {background:#eff9fa;border-color:#c8e4e9}
+.app-shell .teacher-timeline .teacher-thinking,.app-shell .daily-wait {color:#5036b2}
+.app-shell .teacher-timeline .teacher-check,.app-shell .remediation-suggestion,.app-shell .remediation-banner,.app-shell .array-return-check {background:#f4f5ff;border-color:#d4dafa}
+.app-shell .image-file-picker,.app-shell .teacher-question-reference {background:#f2f2ff;color:#402da6;border-color:#c6c9fa}
+.app-shell .image-question-field textarea,.app-shell .teacher-answer-options button {border-radius:10px}
+.app-shell .array-return-options button[aria-pressed=true],.app-shell .teacher-answer-options button.selected {background:#e9edff;color:#303ea7;border-color:#8794ed}
+.app-shell .teacher-composer button[type=submit]:enabled,.app-shell .daily-reply button:enabled {background:#3455c4;color:white}
+.app-shell .while-practice {background:linear-gradient(105deg,#f8fbff,#f0f0ff);border-color:#d5def8}
+.app-shell .while-practice dd {color:#273988;font-weight:700}
+.app-shell .while-comparison {border-left:3px solid #424dce;background:#ebefff}
+.app-shell .while-practice-next button:hover {background:#dce1ff}
+.app-shell .study-run-bar button,.app-shell .visual-controls button,.app-shell .replay-controls button {border-radius:9px}
+/* 仅在课堂切为单栏后才需要教学、代码、观察切换。 */
+@media(min-width:1001px) {
+  .app-shell .classroom-workspace .task-mobile-navigation {display:none}
+}
+@media(min-width:761px) {
+  .app-shell .classroom-workspace .study-run-bar {justify-content:flex-start;gap:10px}
+  .app-shell .classroom-workspace .study-run-bar>span {margin-right:auto}
+  .app-shell .classroom-workspace .study-run-bar>button {min-height:38px}
+  .app-shell .courses-page .course-grid {grid-auto-rows:1fr}
+  .app-shell .courses-page .course-card h3>span {display:inline;margin-left:6px}
+  .app-shell .courses-page .course-card>p {flex:1}
+  .app-shell .courses-page .catalog-search {height:41px}
+}
+/* 四列最窄时优先保留进度文字，按钮自身已有完整动词。 */
+@media(min-width:1200px) and (max-width:1359px) {
+  .app-shell .courses-page .course-card {padding:16px}
+  .app-shell .courses-page .course-card-bottom {gap:8px}
+  .app-shell .courses-page .course-card-bottom>button svg {display:none}
+}
+.app-shell .study-mode-tabs .selected {color:#373ab9}
+.app-shell .study-center input[type=range] {accent-color:#444cce}
+
+/* 只有当前任务的下一步使用流光。导航、发送、播放和辅助操作不继承主按钮的渐变。 */
+#root .cine-enter:enabled {
+  color:#284db4;background:#f3f6ff;border:1px solid #cedafb;border-radius:10px;
+}
+#root .cine-enter:enabled:hover {background:#e7eeff;border-color:#9bb3f3}
+#root .button.primary:enabled {border-radius:10px}
+#root .classroom-workspace .mission-workspace-header .button.primary:enabled {
+  color:#23489f;background:white;border:1px solid #bfd0ef;
+}
+#root .classroom-workspace .mission-workspace-header .button.primary:enabled:hover {background:#eaf1ff}
+#root :is(.cine-button-light,.account-submit,.goal-actions .primary,.modern-daily-next .primary,
+          .home-active-actions .primary,.study-run-bar>button:last-child,[data-mode=visual] .lesson-guide>button):enabled {
+  background-image:linear-gradient(110deg,transparent 40%,#ffffff1a 50%,transparent 60%),var(--flow);
+  background-size:300% 100%,200% 100%;
+  background-position:100% 50%,0% 50%;
+  color:white;border:0;border-radius:11px;
+  box-shadow:inset 0 1px #ffffff38,0 6px 16px -6px #4045cf88;
+  transition:box-shadow .2s,transform .18s;
+  animation:action-light 9s ease-in-out infinite;
+}
+#root .cine-button-light:enabled {color:white!important}
+/* 结果已出现时，把注意力让给输出与定位。弹窗开启时背景停止流动。 */
+#root .study-code-body:has(.while-practice) .study-run-bar>button:last-child:enabled {
+  animation:none;background:#3459c4;box-shadow:none;
+}
+#root:has(.modal-overlay) :is(.cinematic-landing .cine-button-light,.goal-actions .primary,.home-active-actions .primary,.modern-daily-next .primary):enabled {animation:none;background:#3058bf;box-shadow:none}
+#root:has(.modal-overlay) :is(.app-shell .primary:not(.account-submit),.lesson-guide>button,.study-run-bar>button):enabled,
+#root .motion-off .cine-button-light:enabled {animation:none}
+@keyframes action-light {
+  0%,100% {background-position:100% 50%,0% 50%}
+  42% {background-position:100% 50%,85% 50%}
+  62% {background-position:0% 50%,100% 50%}
+  99% {background-position:0% 50%,0% 50%;animation-timing-function:steps(1,end)}
+}
+@media (prefers-reduced-motion:no-preference) {
+  #root :is(.button.primary,.account-submit,.cine-button-light,.study-run-bar>button:last-child,.lesson-guide>button):enabled:hover {
+    transform:translateY(-1px);box-shadow:0 7px 16px -7px #4147ce88;
+  }
+  #root :is(.button,.cine-enter,.cine-button-light,.study-run-bar button,.lesson-guide button):enabled:active {transform:scale(.98)}
+}
+@media (prefers-reduced-motion:reduce) {
+  #root button:enabled {animation:none!important}
+}
+@media(max-width:640px){
+  .app-shell .course-grid .course-card {padding:17px}
+  .app-shell .modern-daily-toggle {padding:6px 9px;white-space:nowrap}
+  .app-shell .learning-grid :is(.teaching-conversation,.study-center) {border-radius:12px}
+  .app-shell .task-mobile-navigation button,.app-shell .filter-tabs button {min-height:38px}
+}
+
+/* 手机课程卡将进度放到标题下，操作列按文字宽度留位。 */
+@media(max-width:760px) {
+  .app-shell .home-active-actions>.text-button {
+    width:100%;min-height:44px;justify-content:center;text-align:center;
+    background:white;border:1px solid #d0dcf0;border-radius:11px;color:#254bb2;
+  }
+  .app-shell .courses-page .course-card {grid-template-columns:38px minmax(0,1fr) auto;gap:6px 10px}
+  .app-shell .courses-page .course-card .course-card-bottom {display:contents}
+  .app-shell .courses-page .course-card-bottom>button {grid-column:3;grid-row:1/4;min-height:42px;padding:0 8px}
+  .app-shell .courses-page .course-card-bottom>div {display:block;grid-column:2;grid-row:3}
+  .app-shell .courses-page .course-card .course-meta {flex-wrap:wrap;row-gap:0}
+  .app-shell .courses-page .course-card-top img,.app-shell .courses-page .course-card-top .language-logo {width:36px;height:36px}
+  .app-shell .courses-page .course-card h3 {margin:0;font-size:19px}
+  .app-shell .courses-page .course-card .course-meta,.app-shell .courses-page .course-card-top {margin:0}
+  .app-shell .courses-page .course-card h3 span {display:none}
+  .app-shell .courses-page .course-card-bottom .progress-track {margin-top:4px}
+  .app-shell .courses-page .course-card-bottom>button svg {display:none}
+  .app-shell .task-mobile-navigation,.app-shell .task-mobile-navigation button {border-radius:10px}
+  .app-shell .teacher-composer textarea,.account-dialog .account-field input {font-size:16px}
+}
+@media(max-height:700px) and (min-width:620px) {
+  .account-overlay .account-dialog {padding:18px 24px;max-height:calc(100dvh - 22px);overflow:auto}
+  .account-overlay .account-dialog:has(input[name=displayName]) .account-heading {display:none}
+  .account-overlay .account-dialog h2 {margin:4px 0;font-size:21px}
+  .account-overlay .auth-tabs {margin-bottom:10px}
+  .account-overlay .account-dialog .account-field {gap:3px;margin-bottom:9px;line-height:1.5}
+  .account-overlay .account-footnote {margin-top:9px}
+}
+@media(max-height:710px) and (min-width:1024px) {
+  .app-shell .classroom-workspace .mission-workspace-header {padding-block:5px}
+  .app-shell .classroom-workspace .lesson-guide {padding-block:6px}
+  .app-shell .classroom-workspace .while-practice {padding-block:6px}
+}
+@media(forced-colors:active){
+  #root button:enabled {animation:none;border:1px solid ButtonText}
+}
+
+/* 依据和下一步是阅读提示，不与主操作争夺强调色。 */
+.decision-basis,.learning-feedback p {font-size:13px;line-height:1.7;overflow-wrap:anywhere;color:#465b78}
+.decision-basis {margin:9px 0;font-size:12px}
+.decision-basis b {color:#32499c;margin-right:4px}
+.teacher-sources summary span {display:block;color:#3e5677;font-weight:400;margin-top:4px;overflow-wrap:anywhere}
+.reference-item {border-top:1px solid #d9e0f3;padding:10px 0 2px;margin-top:8px;color:#314d72;overflow-wrap:anywhere;font-size:13px}
+.reference-item button,.attempt-changes button {display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:#284bb4;font-size:13px;min-height:34px;padding:4px}
+.reference-item button:hover,.attempt-changes button:hover {text-decoration:underline}
+.learning-feedback {padding:18px 18px 4px;border:1px solid #dae3f7;border-radius:16px;background:#ffffffed;box-shadow:var(--lift)}
+.learning-feedback h2 {margin:0 0 14px;color:var(--ink);font-size:16px}
+.learning-feedback p {position:relative;padding-left:24px;margin:0 0 14px}
+.learning-feedback p svg {position:absolute;top:3px;left:0;color:#4156cb}
+.learning-feedback p:first-of-type svg {color:#217460}
+.learning-feedback p b {display:block;color:#22395d;font-size:13px}
+.attempt-changes {margin-top:14px;border:1px solid #dce5f6;border-radius:10px;padding:0 12px;background:#f7faff;font-size:13px;color:#405375}
+.attempt-changes summary {cursor:pointer;color:#294da5;line-height:42px;font-weight:600}
+.run-diff {padding-bottom:10px}
+.run-diff p {margin:0 0 8px;line-height:1.65}
+.run-diff>div {display:grid;grid-template-columns:42px 32px minmax(0,1fr);padding:5px 7px;line-height:1.7;align-items:baseline;font-size:12px}
+.run-diff .before {background:#fff0ef;color:#973b39}
+.run-diff .after {background:#e0f7ed;color:#15644e}
+.run-diff code {font:13px/1.7 Consolas,monospace;color:#1f304a;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:700px) {
+  .attempt-changes {padding-inline:8px}
+  .run-diff>div {grid-template-columns:40px 24px minmax(0,1fr);padding-inline:4px}
+  .reference-item button,.attempt-changes button {min-height:42px}
+}
+
+.teacher-extension > summary {cursor:pointer;color:#455793;font-size:13px;line-height:2.2;font-weight:600}
+.teacher-extension > summary:hover {color:#4435bc}
+.teacher-extension > summary:focus-visible {outline:2px solid #6357da;outline-offset:2px}

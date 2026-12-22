@@ -1,4 +1,6 @@
+import { useSourceLines } from "../hooks/useSourceLines";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { languageName, type Language } from "../../shared/curriculum";
 import { ease, lerp } from "../../shared/sceneMotion";
 import {useBriefMotion} from "../hooks/useBriefMotion";
 
@@ -15,10 +17,11 @@ export default function MotionSource({
   fromLine: number;
   toLine: number;
   progress: number;
-  language: string;
+  language: Language;
   reduced?: boolean;
   stepKey?: number;
 }) {
+  const lines = useSourceLines(code, language);
   const source = useRef<HTMLPreElement>(null);
   const beat=useBriefMotion(`${code}:${stepKey??fromLine}`,540,!reduced);
   const [rows, setRows] = useState<{ top: number; height: number }[]>([]);
@@ -55,7 +58,7 @@ export default function MotionSource({
     b = rows[toLine - 1] ?? a;
   return (
     <div className="scene-source motion-source" data-step-motion={beat}>
-      <div className="scene-source-caption">{language} · 课程示例片段</div>
+      <div className="scene-source-caption">{languageName(language)} · 课程示例片段</div>
       <pre ref={source} tabIndex={0} role="region" aria-label="课程示例代码">
         {a && (
           <div
@@ -67,7 +70,7 @@ export default function MotionSource({
             }}
           />
         )}
-        {code.split("\n").map((line, i) => (
+        {lines.map((line, i) => (
           <div
             key={i}
             className="motion-source-line"

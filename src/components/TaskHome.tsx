@@ -1,3 +1,5 @@
+import LearningFeedback from "./LearningFeedback";
+import SourceBlock from "./SourceBlock";
 import { useEffect, useState } from "react";
 import {
   ArrowRight,
@@ -10,10 +12,11 @@ import {
 } from "lucide-react";
 import { findLesson, languages, lessons, languageName, type Language } from "../../shared/curriculum";
 import { entryQuestions, type LearningGoal } from "../../shared/mission";
-import type { PublicUser } from "../../shared/account";
+import type { PublicUser, LearningState } from "../../shared/account";
 import type { Missions } from "../hooks/useMissions";
 import AIConnection from "./AIConnection";
-import DailyWelcome from "./DailyWelcome";
+import LanguageMark from "./LanguageMark";
+import DailyWelcome, { currentGuidance } from "./DailyWelcome";
 import { useDailyPlan } from "../hooks/useDailyPlan";
 import SelectControl from "./SelectControl";
 
@@ -27,6 +30,7 @@ export const phaseNames = {
 export const timeGreeting = (hour: number) => hour >= 5 && hour < 11 ? "早上好" : hour >= 11 && hour < 14 ? "中午好" : hour >= 14 && hour < 18 ? "下午好" : "晚上好";
 export default function TaskHome({
   missions: m,
+  learning,
   user,
   onFlush,
   onOpen,
@@ -35,6 +39,7 @@ export default function TaskHome({
   onRequireAuth,
 }: {
   missions: Missions;
+  learning: LearningState;
   user: PublicUser | null;
   onFlush: () => Promise<unknown>;
   onOpen: (id: string) => void;
@@ -71,7 +76,7 @@ export default function TaskHome({
     })();
   };
   const openConnection = () => {
-    // 复用现有密钥表单，标题入口只展开并定位，避免维护两份连接状态。
+    // 复用现有密钥表单，连接入口只展开并定位，避免维护两份连接状态。
     const panel = document.querySelector<HTMLDetailsElement>(".task-home .ai-connection");
     if (!panel) return;
     panel.open = true;
@@ -91,7 +96,7 @@ export default function TaskHome({
             day: "numeric",
             weekday: "long",
           }).format(now)}
-        </span>{user && !m.loading && !m.configured && <button className="modern-connect-entry" onClick={openConnection}>连接AI老师<ArrowRight size={14}/></button>}</div>
+        </span>{user && !m.loading && <button className="modern-connect-entry" onClick={onCourses}>浏览课程<ArrowRight size={14}/></button>}</div>
       </div>
       {user && (
         <DailyWelcome
@@ -137,6 +142,8 @@ export default function TaskHome({
                       onRequireAuth();
                       return;
                     }
+                    // 未连接时先定位到现有连接表单，避免提交无法生成的计划。
+                    if (!m.configured) { openConnection(); return; }
                     const result = await m.plan({
                       language,
                       aim,
@@ -168,6 +175,7 @@ export default function TaskHome({
                               setDiagnostic(null);
                             }}
                           />
+                          <span aria-hidden="true"><LanguageMark language={l.id} small /></span>
                           {l.name}
                         </label>
                       ))}
@@ -200,7 +208,7 @@ export default function TaskHome({
                         <b>先试着读一小段</b>
                         <span>可选起点诊断 · 不计成绩</span>
                       </div>
-                      <pre>{question.code}</pre>
+                      <SourceBlock language={language} code={question.code} />
                       <p>你认为最终会输出什么？</p>
                       <div>
                         {question.options.map((o, i) => (
@@ -227,9 +235,10 @@ export default function TaskHome({
                       ) : (
                         <Target size={17} />
                       )}{" "}
-                      {m.busy ? "AI正在选择任务…" : "让AI安排学习任务"}
+                      {m.busy ? "AI正在选择任务…" : user && !m.configured ? "连接 AI 老师" : "让 AI 安排学习任务"}
                       <ArrowRight size={16} />
                     </button>
+                    {!editing && <button type="button" className="button secondary" onClick={onCourses} disabled={m.busy}>自主选课</button>}
                     {editing && (
                       <button
                         type="button"
@@ -329,7 +338,7 @@ export default function TaskHome({
                 <div className="task-reason">
                   <Target size={18} />
                   <div>
-                    <b>为什么现在做这个</b>
+                    <b>{active.source === "deepseek" ? "AI 推荐理由" : "选课说明"}</b>
                     <p>{active.reason}</p>
                   </div>
                 </div>
@@ -384,9 +393,8 @@ export default function TaskHome({
                   <div className="task-home-evidence">
                     <span>当前进度 · {phaseNames[m.progress.phase]}</span>
                     <p>
-                      {m.progress.stale
-                        ? "草稿已修改，需要重新运行验证。"
-                        : (m.progress.episode.decision?.question ??
+                      {currentGuidance(m.progress) ??
+                          (m.progress.episode.decision?.question ??
                           m.progress.episode.decision?.summary ??
                           "学习记录已保存，进入课程实践继续。")}
                     </p>
@@ -401,7 +409,7 @@ export default function TaskHome({
             )}
             {!m.loading && !m.configured && user && (
               <p className="task-connection-note">
-                AI尚未连接。连接后可安排任务；课程与运行仍可使用。
+                未连接 AI 时，仍可自主选课、运行代码和查看回放。
               </p>
             )}
             <AIConnection
@@ -411,6 +419,7 @@ export default function TaskHome({
             />
           </section>
           <aside className="task-home-aside">
+            {!editing && <LearningFeedback learning={learning} lesson={lesson} progress={m.progress}/>}
             <section className="task-side-card">
               <h2>这次练习的记录</h2>
               {m.progress?.episode ? (

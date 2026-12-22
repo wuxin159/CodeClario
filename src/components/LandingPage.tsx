@@ -7,13 +7,14 @@ import {MotionText,MotionArrow,RevealWords} from "./MotionText";
 import {useReducedMotion} from "../hooks/useReducedMotion";
 import { languages, lessons, type Language } from "../../shared/curriculum";
 
+// 四幅实拍来自同一节 C++ 课。观察框按原图百分比定位，替换素材时需一起校准。
 const screens = [
-  { title: "学习安排", image: "task-hd-20261109", heading: "先找到，今天的下一步。", body: "从当前任务和真实学习记录出发，把目标拆成一小步。中断之后，也能接着继续。", focus: "当前学习任务", area: {left:"22%",top:"43%",width:"50%",height:"45%"} },
-  { title: "动手实践", image: "editor-hd-20261109", heading: "把想法，写成自己的代码。", body: "编辑、运行、查看输出。老师的提问与代码放在同一处，带着问题亲手尝试。", focus: "代码编辑区", area: {left:"27%",top:"33%",width:"42%",height:"43%"} },
-  { title: "执行观察", image: "observe-hd-20261109", heading: "停在变化发生的那一行。", body: "查看受支持程序的变量、函数调用、指针和对象状态，把代码与执行轨迹对应起来。", focus: "变量与对象的变化", area: {left:"56%",top:"47%",width:"42%",height:"35%"} },
-  { title: "学习过程", image: "evidence-hd-20261109", heading: "留下的不只是一个答案。", body: "回看最初判断、运行与修改。独立作答、辅助通过和订正分别记录，下一步有据可循。", focus: "AI 诊断与复测", area: {left:"57%",top:"43%",width:"36%",height:"51%"} },
+  { title: "学习安排", image: "task-hd-20261221", heading: "接着上次的问题学。", body: "今天的任务是用循环从 1 加到 n。回到学习空间，就能看到上次选的课和接下来要做的练习。", focus: "当前任务与练习目标", area: {left:"22.5%",top:"43.5%",width:"49.8%",height:"33%"} },
+  { title: "动手实践", image: "editor-hd-20261221", heading: "为什么漏加了 3？", body: "从 1 加到 3，结果应该是 6。先运行这段代码，再看看循环条件里用的是小于，还是小于等于。", focus: "第 11 行的循环条件", area: {left:"27.6%",top:"61%",width:"22%",height:"6%"} },
+  { title: "执行观察", image: "observe-hd-20261221", heading: "找到循环停下的那一步。", body: "回放这次运行。退出循环时，i 和 n 都是 3，条件 i < n 已经不成立，所以 total 只加到了 1 + 2。", focus: "退出循环后的 i、n 和 total", area: {left:"56.7%",top:"64.4%",width:"40.5%",height:"24.5%"} },
+  { title: "学习过程", image: "evidence-hd-20261221", heading: "改对了，再换个问题。", body: "把条件改成小于等于，输出变成了 6。再试一道变式题：如果只加到 n 的前一个数，n 是 4 时，最后加进去的是几？", focus: "独立作答与解析", area: {left:"6.1%",top:"33.5%",width:"19.3%",height:"25.5%"} },
 ];
-// 展示图保留用户截图的原始像素，用无损WebP传输；原图入口单独提供PNG。
+// 放大图和无损 WebP 使用相同尺寸，避免加载时观察框错位。
 const screenshotSize = { width: 3164, height: 1712 };
 const faqs = [
   ["完全没有编程基础，也可以开始吗？", "可以。点击“零基础？从第一课开始”，从输出、变量与条件逐步学习。学过for循环和数组或列表，再进入冒泡排序综合实践；首页也可以先观察动画，不需要安装开发工具。"],
@@ -239,6 +240,10 @@ export default function LandingPage({ authenticated, accountLoading = false, sta
           <div className="cine-head-row">
             <h2 id="unfold-title" data-reveal><RevealWords words={['从一行','代码，']}/><br/><RevealWords words={['看到','每次变化。']} start={2}/></h2>
             <p data-reveal>程序不是一张答案纸。<br/>它有正在变化的数值、关系和执行顺序。<br/>把过程展开，理解才有了落点。</p>
+            <button className="cine-text-action cine-while-entry" disabled={accountLoading || startingLesson} onClick={()=>{
+              const example=lessons.find(l=>l.language==="python"&&l.topic==="while");
+              if(example&&onStartLesson)onStartLesson(example.id);else onEnter();
+            }}>试一节 while 循环课<MotionArrow diagonal size={17}/></button>
           </div>
         </div>
         <div className="cine-unfold-media cine-wide">
@@ -309,7 +314,7 @@ export default function LandingPage({ authenticated, accountLoading = false, sta
       </section>
 
       <section className="cine-close" id="home/start" aria-labelledby="closing-title">
-        <div className="cine-wide"><div><h2 id="closing-title" data-reveal><span className="cine-close-line">下一次“原来如此”，</span><span className="cine-close-line">从这里开始。</span></h2></div><button className="cine-button cine-button-light" onClick={onEnter} disabled={accountLoading}><MotionText text="开始学习"/><MotionArrow size={20}/></button></div>
+        <div className="cine-wide"><div><h2 id="closing-title" data-reveal><span className="cine-close-line">下一次“原来如此”，</span><span className="cine-close-line">从这里开始。</span></h2></div><button className="cine-button cine-button-inverse" onClick={onEnter} disabled={accountLoading}><MotionText text="开始学习"/><MotionArrow size={20}/></button></div>
       </section>
       <footer className="cine-footer cine-wide"><a className="cine-brand" href="#home" aria-label="代码灵 CodeClario 返回顶部"><BrandIdentity/></a><p>让代码看得见，让学习有方向。</p><span>C17 · C++17 · Python 3 · Java 21</span></footer>
     </div>
