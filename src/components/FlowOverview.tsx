@@ -1,5 +1,7 @@
 import DecisionEvidence from "./DecisionEvidence";
 import SourceBlock from "./SourceBlock";
+import RecordedChoice from "./RecordedChoice";
+import { retestLabel } from "../../shared/flow";
 import { useEffect, useRef, useState } from "react";
 import type { FlowHistoryItem, LearningTask } from "../../shared/flow";
 import { findLesson } from "../../shared/curriculum";
@@ -102,15 +104,7 @@ export default function FlowOverview({
             </span>
             <em>
               {item.retestResult
-                ? item.retestResult.correct
-                  ? item.retestResult.assisted
-                    ? "AI辅助后通过"
-                    : item.retestResult.repeated
-                      ? "重复作答"
-                      : item.retestResult.corrected
-                        ? "已订正"
-                        : "复测通过"
-                  : "建议复习"
+                ? retestLabel(item.retestResult, true)
                 : item.comparison?.matches === false
                   ? "有预测差异"
                   : "查看过程"}
@@ -172,18 +166,10 @@ export default function FlowOverview({
             </div>
           ))}
           {detail.retestResult && (
-            <p>
-              {detail.retestResult.correct
-                ? detail.retestResult.assisted
-                  ? "本题在AI讲解后通过"
-                  : detail.retestResult.repeated
-                    ? "这道题为重复作答"
-                    : detail.retestResult.corrected
-                      ? "本题经解析后已订正"
-                      : "这次复测通过"
-                : "这次复测未通过"}
-              ：{detail.retestResult.explanation}
-            </p>
+            <>
+              <RecordedChoice question={detail.retest} answer={detail.retestResult.answer} />
+              <p>{retestLabel(detail.retestResult)}。{detail.retestResult.explanation}</p>
+            </>
           )}
           <details>
             <summary>查看当时的代码与输入</summary>

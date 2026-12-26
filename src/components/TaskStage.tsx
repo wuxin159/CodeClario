@@ -1,5 +1,6 @@
 import { findLesson } from "../../shared/curriculum";
 import SourceBlock from "./SourceBlock";
+import { retestLabel } from "../../shared/flow";
 import SelectControl from "./SelectControl";
 import { useEffect, useState, type ReactNode } from "react";
 import {
@@ -417,15 +418,7 @@ export default function TaskStage({
           </form>
           {task.retestResult && (
             <div className="task-retest-result">
-              <b>
-                {task.retestResult.correct
-                  ? task.retestResult.repeated
-                    ? "重复题通过，不计首次独立检验"
-                    : task.retestResult.corrected
-                      ? "已订正 · 参考过解析"
-                      : "本次独立检验通过"
-                  : "还需复习 · 可以订正"}
-              </b>
+              <b>{retestLabel(task.retestResult)}</b>
               <p>{task.retestResult.explanation}</p>
             </div>
           )}

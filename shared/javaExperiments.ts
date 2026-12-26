@@ -10,7 +10,7 @@ export function javaErrorExperiment(lesson:Lesson):ErrorExperiment {
   let before="",after="",title="",why="",question="";
   const topic=lesson.topic;
   if(topic==="bubble-sort"){
-    before=bubbleProgram('java',{values:BUBBLE_INPUT,onePass:true});after=bubbleProgram('java',{values:BUBBLE_INPUT});title="一轮与完整排序";why="一轮只确定一个最大值的位置。";question="两次运行的左半部分有什么不同？";
+    before=bubbleProgram('java',{values:BUBBLE_INPUT,onePass:true});after=bubbleProgram('java',{values:BUBBLE_INPUT});title="一轮与完整排序";why="本例一轮后最大值已到最右端，左边还没排好。";question="两次运行的左半部分有什么不同？";
   }else if(topic==="output"){
     before=program('System.out.println(Hello);');after=program('System.out.println("Hello");');title="文字和名字的区别";why="引号说明这里是文字，不是变量名。";question="为什么去掉引号会报找不到符号？";
   }else if(topic==="arithmetic"){

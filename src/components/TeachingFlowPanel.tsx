@@ -1,4 +1,5 @@
 import SourceBlock from "./SourceBlock";
+import { retestLabel } from "../../shared/flow";
 import SelectControl from "./SelectControl";
 import { useEffect, useState } from "react";
 import {
@@ -481,17 +482,7 @@ export default function TeachingFlowPanel({
                 task.retestResult.correct ? "flow-success" : "flow-stale"
               }
             >
-              <b>
-                {task.retestResult.correct
-                  ? task.retestResult.assisted
-                    ? "本题在AI讲解后通过，不计独立作答"
-                    : task.retestResult.repeated
-                      ? "这道题已做过，本次不计独立首次检验"
-                      : task.retestResult.corrected
-                        ? "本题已订正（参考过解析）"
-                        : "这次迁移题通过"
-                  : "这次还需复习，可以修改选项后订正"}
-              </b>
+              <b>{retestLabel(task.retestResult)}</b>
               <p>{task.retestResult.explanation}</p>
             </div>
           )}

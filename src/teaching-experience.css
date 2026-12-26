@@ -1765,6 +1765,20 @@
   gap: 6px;
   margin: 9px 0;
 }
+.recorded-choice,
+.teacher-answer-options button {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.recorded-choice {
+  display: inline-block;
+  vertical-align: top;
+  max-width: 100%;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: #e8efff;
+  color: #224e9c;
+}
 .teacher-answer-options button {
   padding: 8px 13px;
   background: #f4f7fd;

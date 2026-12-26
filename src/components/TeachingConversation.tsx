@@ -1,5 +1,7 @@
 import DecisionEvidence from "./DecisionEvidence";
 import SourceBlock from "./SourceBlock";
+import RecordedChoice from "./RecordedChoice";
+import { retestLabel } from "../../shared/flow";
 import {
   useEffect,
   useLayoutEffect,
@@ -517,31 +519,23 @@ export default function TeachingConversation({
                 )}
               </article>
             );
-          if (event.kind === "retest")
+          if (event.kind === "retest") {
+            const question = payload.question ?? (event.taskId === task?.id ? task?.retest : undefined);
             return (
               <article className="teacher-run-note" key={event.id}>
-                <span>
-                  {payload.correct
-                    ? payload.corrected
-                      ? "已订正 · 参考过解析"
-                      : payload.assisted
-                        ? "AI辅助后通过"
-                        : payload.repeated
-                          ? "重复例题回顾"
-                          : "独立理解检验通过"
-                    : "这次作答还需复核"}
-                </span>
+                <span>{retestLabel(payload)}</span>
                 <p>{payload.explanation}</p>
-                {(payload.question ||
-                  (event.taskId === task?.id && task?.retest)) && (
+                {question && (
                   <details className="teacher-past-check">
                     <summary>查看当时的小例子</summary>
-                    <p>{(payload.question ?? task?.retest).prompt}</p>
-                    {(payload.question ?? task?.retest).code && <SourceBlock language={lesson.language} code={(payload.question ?? task?.retest).code} />}
+                    <p>{question.prompt}</p>
+                    {question.code && <SourceBlock language={lesson.language} code={question.code} />}
+                    <RecordedChoice question={question} answer={payload.answer} />
                   </details>
                 )}
               </article>
             );
+          }
           return null;
         })}
         {pendingReply && (
@@ -606,11 +600,7 @@ export default function TeachingConversation({
             {task.retestResult && (
               <p role="status">
                 {task.retestResult.correct
-                  ? task.retestResult.assisted
-                    ? "这次在AI讲解后答对，按辅助作答记录。"
-                    : task.retestResult.corrected
-                      ? "已经订正，解析帮助过这次作答。"
-                      : "这次独立作答正确。"
+                  ? retestLabel(task.retestResult) + "。"
                   : "还不一致，可以参考说明后再试。"}{" "}
                 {task.retestResult.explanation}
               </p>

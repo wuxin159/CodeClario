@@ -118,6 +118,15 @@ export type RetestResult = {
   correct: boolean;
   explanation: string;
 };
+
+// 跨代码版本订正会同时标记 assisted 和 repeated。显示时与任务进度一致，优先说明订正。
+export function retestLabel(result: RetestResult, compact = false) {
+  if (!result.correct) return compact ? "建议复习" : "这次作答还需复核";
+  if (result.corrected) return compact ? "已订正" : "已订正 · 参考过解析";
+  if (result.assisted) return "AI辅助后通过";
+  if (result.repeated) return "重复题通过";
+  return compact ? "独立通过" : "独立理解检验通过";
+}
 export type LearningTask = {
   missionId?: string;
   parentTaskId?: string;

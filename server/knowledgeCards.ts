@@ -1,4 +1,5 @@
 import type {Language} from "../shared/curriculum.ts";
+import {BUBBLE_EXAMPLE} from "../shared/bubbleSort.ts";
 export type ConceptCard={key:string;title:string;languages:Language[];lessonNumber:number;aliases:string[];text:string};
 const all:Language[]=["c","cpp","python"];
 // 审校误区卡片只解释概念和验证方法，不收录学生答案或完整参考解。
@@ -20,7 +21,7 @@ export const conceptCards:ConceptCard[]=[
  {key:"java-input",title:"输入先准备，再由Scanner读取",languages:["java"],lessonNumber:3,aliases:["Scanner","nextInt","nextLine","输入在哪里","读不到","余数","整数除法"],text:"本网站运行前一次性填写标准输入。Scanner.nextInt读取整数；读取失败会抛出异常。整数/整数先做整数除法，再赋给double也不会找回小数；%取余数。nextInt后跟nextLine时还需理解尚未消费的行尾。"},
  {key:"java-while",title:"循环要推进状态",languages:["java"],lessonNumber:6,aliases:["while","死循环","停不下来","少最后一个","漏项","n=0","i++"],text:"求1到n的和要同时核对进入条件、累加和更新。i<n会漏掉n，忘记更新i可能无法结束；n=0正确不能证明正数边界正确。Java不会自动更新while里的计数变量。"},
  {key:"java-array",title:"数组长度与有效下标",languages:["java"],lessonNumber:7,aliases:["length","下标","越界","ArrayIndexOutOfBoundsException","数组最后","数组长度"],text:"Java数组长度创建后固定，length是元素数，最后合法下标是length-1。越界会抛出异常，不是C/C++原生数组的未定义行为。数组变量保存引用；赋值数组变量不复制全部元素。"},
- {key:"java-bubble",title:"一轮只保证末端就位",languages:["java"],lessonNumber:8,aliases:["冒泡","一轮","两层循环","交换","temp","排序"],text:"相邻比较与交换将本轮最大值推向右端，外层还要重复处理剩余范围。temp保留将被覆盖的旧值，内层访问j+1必须留在数组边界内。"},
+ {key:"java-bubble",title:"数组有序与循环结束",languages:["java"],lessonNumber:8,aliases:["冒泡","一轮","两层循环","交换","temp","排序","第二轮","四轮"],text:"一轮相邻比较把本轮最大值推向本轮范围的右端。temp保留将被覆盖的旧值，内层访问j+1不能越界。" + BUBBLE_EXAMPLE},
  {key:"java-return",title:"方法返回和打印分别发生",languages:["java"],lessonNumber:9,aliases:["return","方法","参数","返回值","square","打印不出来"],text:"方法声明的返回类型约束return的值。参数属于本次调用，return交还结果后调用者决定是否保存、继续计算或输出。println不代替return；static方法不依赖某个实例的this。"},
  {key:"java-instance",title:"this是本次方法的接收对象",languages:["java"],lessonNumber:10,aliases:["this","new","实例","字段","方法改谁","Counter"],text:"每次new创建新的对象。a.add(n)把a所引用的对象作为接收者；实例方法中的this表示这个对象。更新参数n与更新this.value不同。"},
  {key:"java-reference",title:"共享对象与重新指向",languages:["java"],lessonNumber:11,aliases:["引用","赋值后一起变","复制对象","两个变量","重新赋值","对象共享","b=a"],text:"b=a复制引用值，两个变量可以指向同一对象；通过b修改字段后a也能看到该对象变化。b=new Counter()只改变b保存的引用，不改变a。Java方法始终按值传递，不能把引用值的副本称作C++式引用传参。"},
@@ -48,6 +49,6 @@ export const conceptCards:ConceptCard[]=[
  {key:"slice-stop",title:"切片终点不包含",languages:["python"],lessonNumber:9,aliases:["切片少一个","冒号","右边不取","字符串截取","半开区间"],text:"常见正步长切片从起点开始，在终点之前停止；终点不包含。字符串不可原地修改，切片得到新字符串。空切片与越界单元素索引的行为不同，应按具体表达式判断。"},
  {key:"set-unique",title:"重复元素不增加数量",languages:["python"],lessonNumber:12,aliases:["集合顺序","set","重复项","去重","为什么数量没增加"],text:"集合保存不同的元素，重复添加同一个值不会增加元素数量。集合不是按索引访问的序列，不把一次打印出来的顺序当作固定排序。"},
  {key:"object-self",title:"方法作用于接收它的实例",languages:["python"],lessonNumber:16,aliases:["self","两个对象一起变","实例","对象自己的","方法改谁"],text:"self指向当前调用方法的实例。实例属性通常属于各自对象；类属性或共享可变对象另当别论。先找本次方法的接收者，再看修改的是哪个属性。"},
- {key:"bubble-pass",title:"一轮有序与整体有序",languages:all,lessonNumber:19,aliases:["冒泡","只排一轮","两层循环","排完还乱","相邻交换","最大值到右边"],text:"冒泡的一轮相邻比较通常只确定一个末端位置，不能据此认为整个数组已有序。内层负责相邻比较，外层控制继续处理的范围；重复值应保留，相等时是否交换影响相对顺序。"},
+ {key:"bubble-pass",title:"数组有序与循环结束",languages:all,lessonNumber:19,aliases:["冒泡","只排一轮","两层循环","排完还乱","相邻交换","最大值到右边","第二轮","四轮"],text:"内层逐对比较，外层缩小比较范围。相等时不交换，保留相同值的原先顺序。" + BUBBLE_EXAMPLE},
  {key:"learning-evidence",title:"运行通过与理解证据分开",languages:all,lessonNumber:1,aliases:["猜对就完成","运行成功就掌握","为什么没完成","样例通过","辅助通过","订正","复测"],text:"代码灵分别记录代码运行、样例结果、解释与理解检验。执行成功不等于样例全对；样例通过也不直接证明掌握。看过帮助后的订正与首次独立作答不同；额外诊断和截图讲解不计课程通过。"},
 ];

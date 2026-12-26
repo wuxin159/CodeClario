@@ -1,12 +1,12 @@
 import type {Language} from "../shared/curriculum.ts";
 import type {Retest} from "../shared/flow.ts";
 import {javaTypesProgram as program} from "../shared/authoredCourse.ts";
+import { reviewedOptions } from "./retestOptions.ts";
 
 type Reviewed=Retest & {correct:number;explanation:string;language:Language;expected:string;topic:string};
 // 新输入与新调用顺序用来检查概念迁移，不复用当前练习的正确输出作答案。
 function check(topic:string,title:string,body:string,types:string,expected:string,wrong:string[],explanation:string):Reviewed {
- const options=[wrong[0],expected,...wrong.slice(1)];
- return {id:`java-${topic}-check-v1`,language:'java',topic,title,prompt:'先解释对象、状态或路径，再判断这个新例子的输出。',code:program(body,types),expected,options,correct:1,explanation};
+ return {id:`java-${topic}-check-v1`,language:'java',topic,title,prompt:'先解释对象、状态或路径，再判断这个新例子的输出。',code:program(body,types),expected,...reviewedOptions(expected,wrong),explanation};
 }
 export const javaDepthRetests:Reviewed[]=[
  check('java-constructor','同名参数与两个对象','Point a=new Point(4);\nPoint b=new Point(8);\nSystem.out.println(a.x+" "+b.x);','class Point { int x; Point(int x){ this.x=x; } }','4 8',['8 8','0 0'],'每次new把各自参数存入各自字段。'),

@@ -3,6 +3,7 @@ import { ArrowRight, Check, X } from "lucide-react";
 import type { Missions } from "../hooks/useMissions";
 import type { Mission } from "../../shared/mission";
 import type { LearningTask } from "../../shared/flow";
+import { retestLabel } from "../../shared/flow";
 import { findLesson } from "../../shared/curriculum";
 export default function MissionHistory({
   missions: m,
@@ -208,15 +209,7 @@ export default function MissionHistory({
                   {e.retestResult && (
                     <p>
                       <b>迁移检验：</b>
-                      {e.retestResult.correct
-                        ? e.retestResult.assisted
-                          ? "AI辅助后通过"
-                          : e.retestResult.corrected
-                            ? "参考解析后订正"
-                            : e.retestResult.repeated
-                              ? "重复题通过"
-                              : "首次独立通过"
-                        : "尚未通过"}
+                      {retestLabel(e.retestResult)}
                     </p>
                   )}
                 </li>

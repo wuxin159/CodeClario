@@ -14,6 +14,7 @@ export type BubbleState = {
   temporary?: number;
 };
 export const BUBBLE_INPUT = [5, 1, 4, 2, 3];
+export const BUBBLE_EXAMPLE = "以 [5,1,4,2,3] 为例，第一轮得到 [1,4,2,3,5]，第二轮结束时已排成 [1,2,3,4,5]。完整示例没有提前退出，固定执行四轮，第三、四轮只比较、不交换。换成五个不同数的倒序输入，要到第四轮才有序。";
 export const BUBBLE_DATASETS = [
   { label: "混合顺序", values: BUBBLE_INPUT },
   { label: "完全倒序", values: [5, 4, 3, 2, 1] },
@@ -50,7 +51,7 @@ function outputLines(language: Language) {
       : "for (int k = 0; k < n; k++) std::cout << numbers[k] << '\\n';"];
 }
 
-/** 示例、练习与复测共用循环生成器，避免三种语言的边界写法悄悄分叉。 */
+/** 示例、练习与复测共用循环生成器，避免四种语言的边界写法悄悄分叉。 */
 export function bubbleCode(language: Language, values: readonly number[], onePass = false) {
   const declarations = language === "python"
     ? [`numbers = [${values.join(", ")}]`, `n = ${values.length}`]
@@ -83,6 +84,9 @@ export function buildBubbleScene(language: Language, values: readonly number[] =
   const items = values.map((value, key) => ({ key, value }));
   const n = items.length, steps: SceneStep[] = [];
   let comparisons = 0, swaps = 0, sortedFrom = n;
+  // sortedFrom 只标记循环已固定的尾部。另观察全数组首次有序的轮次，不改变示例的循环条件或步数。
+  const ordered = () => items.every((item, i) => i === 0 || items[i - 1].value <= item.value);
+  let orderedAfter = ordered() ? 0 : undefined;
   const push = (phase: BubbleState["phase"], line: number, note: string, passIndex = -1, pair: number | null = null, extras: Partial<BubbleState> = {}) => {
     const bubble: BubbleState = { items: items.map(item => ({ ...item })), phase, passIndex, pair, sortedFrom, comparisons, swaps, ...extras };
     const phaseName = { ready: "准备开始", pass: "开始一轮", compare: "比较相邻项", swap: "交换位置", keep: "保持顺序", settled: "本轮完成", done: "排序完成", stopped: "一轮结束" }[phase];
@@ -95,7 +99,7 @@ export function buildBubbleScene(language: Language, values: readonly number[] =
   push("ready", source.lines.initial, `数组有${n}项。每次只比较相邻两项，目标是从小到大排列。`);
   const passes = onePass ? 1 : n - 1;
   for (let passIndex = 0; passIndex < passes; passIndex++) {
-    push("pass", source.lines.pass, `第${passIndex + 1}轮开始：j从0重新出发，只处理尚未就位的前${n - passIndex}项。`, passIndex);
+    push("pass", source.lines.pass, `第${passIndex + 1}轮开始：j从0重新出发，比较范围是前${n - passIndex}项。`, passIndex);
     for (let j = 0; j < n - 1 - passIndex; j++) {
       const left = items[j].value, right = items[j + 1].value, greater = left > right;
       comparisons++;
@@ -105,14 +109,19 @@ export function buildBubbleScene(language: Language, values: readonly number[] =
         swaps++;
         // 一次交换对应temp暂存、左侧写入、右侧写回三条赋值；几何可连续，数值不插值。
         push("swap", source.lines.swapEnd, `先用temp保存${left}，把${right}写到左边，再把temp写到右边。三条赋值合并演示为一次交换。`, passIndex, j, { temporary: left, comparison: true });
-      } else push("keep", source.lines.compare, `这两项已经符合升序，继续向右比较。相等时不交换，保留它们的原先顺序。`, passIndex, j, { comparison: false });
+      } else push("keep", source.lines.compare, "这两项已经符合升序。相等时不交换，保留它们的原先顺序。", passIndex, j, { comparison: false });
     }
     sortedFrom = n - 1 - passIndex;
-    push("settled", source.lines.passEnd, `第${passIndex + 1}轮结束：本轮最大值${items[sortedFrom].value}已到下标${sortedFrom}。右侧${n - sortedFrom}项已就位，下一轮少比较一对。`, passIndex);
+    const round = passIndex + 1;
+    if (orderedAfter === undefined && ordered()) orderedAfter = round;
+    const status = orderedAfter === undefined
+      ? "左侧仍有逆序。"
+      : round < passes ? `全数组已有序，程序仍会执行剩余${passes - round}轮。` : "全数组已有序。";
+    push("settled", source.lines.passEnd, `第${round}轮结束：本轮最大值${items[sortedFrom].value}已到下标${sortedFrom}。${status}`, passIndex);
   }
   if (!onePass) sortedFrom = 0;
   push(onePass ? "stopped" : "done", source.lines.output, onePass
-    ? (n === 2 ? "本例只有两项，一轮就完成了所需比较。" : "只做一轮通常只能保证一个最大值就位。检查左边的顺序；完整算法会继续处理剩下的部分。")
-    : `全部排序完成。共比较${comparisons}次、交换${swaps}次；原来的元素没有增加或丢失。`, passes - 1);
+    ? (orderedAfter === undefined ? "只做了一轮，最大值已就位，左侧仍有逆序。" : "一轮后本例已排好。三个及以上元素时，一轮不能保证任意输入都有序。")
+    : `${orderedAfter === 0 ? "输入原本就有序" : `第${orderedAfter}轮结束时全数组已有序`}。程序固定执行${passes}轮，共比较${comparisons}次、交换${swaps}次。`, passes - 1);
   return { id: `bubble-v1:${language}:${values.join(",")}:${onePass ? "one-pass" : "complete"}`, version: "bubble-v1", title: "比较、交换，再确认一轮的结果", code: source.code, steps };
 }

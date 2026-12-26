@@ -1,6 +1,6 @@
 import type { Language, Lesson } from "./curriculum.ts";
 import type { Question } from "./teaching.ts";
-import { BUBBLE_INPUT, bubbleProgram, buildBubbleScene } from "./bubbleSort.ts";
+import { BUBBLE_EXAMPLE, BUBBLE_INPUT, bubbleProgram, buildBubbleScene } from "./bubbleSort.ts";
 
 const testInputs = [BUBBLE_INPUT, [5, 4, 3, 2, 1], [1, 2, 3, 4, 5], [3, 1, 3, 2, 1], [0, -2, 4, -2, 1], [7, 7, 7, 7, 7]];
 const tests = testInputs.map(input => ({ input: input.join("\n"), expected: [...input].sort((a, b) => a - b).join("\n") }));
@@ -9,7 +9,7 @@ export const bubbleExtensions = (["c", "cpp", "python"] as Language[]).map(langu
   const python = language === "python";
   const sections = [
     { title: "把大任务拆成一次比较", text: "要把五个数按从小到大排列，不必一次决定所有位置。先只看相邻的numbers[j]与numbers[j+1]：左边更大就交换，否则保持原样。重复这个小规则，就能逐步整理整个数组。" },
-    { title: "先看一轮，再理解两层循环", text: "从左向右比较时，大的数会不断被带向右边。一轮结束，本轮最大值一定在最右端，但左边通常还没排好。外层pass_index决定第几轮；内层j负责这一轮逐对比较，每一轮j都重新从0开始。本课用固定四轮的基础版，先读懂循环，不加入提前退出优化。" },
+    { title: "先看一轮，再理解两层循环", text: "外层pass_index决定第几轮，内层j每轮从0开始逐对比较，把本轮最大值移到本轮范围的右端。" + BUBBLE_EXAMPLE },
     { title: "为什么要用temp，为什么边界要减一", text: "交换时先把左值保存到temp，再把右值写到左边，最后把temp写到右边；如果直接连续覆盖，就会丢掉一个原值。因为要访问j+1，内层必须满足j < n-1-pass_index：既不越界，也不再触碰右边已经就位的元素。相等时不交换，可保留相同值的原先顺序。" },
     { title: `${python ? "Python列表" : language === "c" ? "C数组" : "C++原生数组"}中的写法`, text: python
       ? "numbers保存五个整数，numbers[j]访问第j项。range(n-1)给出0到n-2，range(n-1-pass_index)控制本轮比较范围。此课先用temp完成三次赋值，不依赖列表推导式、sort或元组交换。输入部分把五次int(input())的结果依次放进列表，后面的两层for才是排序的核心。"
@@ -32,7 +32,7 @@ export const bubbleExtensions = (["c", "cpp", "python"] as Language[]).map(langu
     stdin: BUBBLE_INPUT.join("\n"), expected: tests[0].expected, tests,
     hints: [
       "先检查做完一轮后的数组：最大值到右端了，但其余位置是否都有序？外层与内层循环的职责不同。",
-      "五项最多需要四轮。每一轮j要重新从0开始，范围仍保留n-1-pass_index，避免重复处理已就位的尾部。",
+      "五项固定执行四轮，能保证所有输入都排好。每轮j从0开始，比较次数为n-1-pass_index，避开已固定的尾部。",
       python ? "将range(1)改为range(n - 1)。交换时保留temp的三次赋值，并重新验证倒序和重复输入。" : "将外层pass_index < 1改为pass_index < n - 1。交换时保留temp的三次赋值，并重新验证倒序和重复输入。",
     ],
   };

@@ -35,9 +35,19 @@ import { buildTeachingPrompt, teachingPromptVersion, requestedDirectAnswer } fro
 import { assertNoCredentials, learningRequestBoundary } from "./aiSafety.ts";
 import {runDiagnosticCase} from "./diagnostics.ts";
 import {diagnosticCases,type DiagnosticObservation} from "../shared/diagnostics.ts";
-import { publicRetest, retestsFor } from "./retests.ts";
+import { issuedRetestKey, issueRetest, publicRetest, retestsFor } from "./retests.ts";
 import { courseReviewEvidence } from "./missionEvidence.ts";
 import {learningReviewContext,recordLearningIssue} from './remediation.ts';
+
+// 同一道题在不同任务中的序号可能不同。给老师的证据同时带上学生实际选择的内容。
+function retestEvidence(task: LearningTask) {
+  const result = task.retestResult;
+  return result && {
+    ...result,
+    selected: task.retest?.options?.[result.answer],
+    questionId: task.retest?.id,
+  };
+}
 
 // 代码相同但输入不同也属于不同证据版本，用分隔符避免直接拼接造成歧义。
 const revisionFor = (code: string, stdin: string) =>
@@ -204,7 +214,7 @@ export class FlowStore {
         state: t.state,
         updatedAt: t.updatedAt,
         comparison: t.comparison,
-        retestResult: t.retestResult,
+        retestResult: retestEvidence(t),
         title:
           t.decision?.title ??
           (t.prediction ? "已记录预测" : "等待分析运行证据"),
@@ -357,7 +367,7 @@ export function previousTaskEvidence(
         prediction: parent.prediction,
         comparison: parent.comparison,
         answers: parent.answers.slice(-4),
-        retestResult: parent.retestResult,
+        retestResult: retestEvidence(parent),
         retest: parent.retest
           ? { id: parent.retest.id, title: parent.retest.title }
           : undefined,
@@ -485,12 +495,9 @@ export function recordFlowRun(
       ).all(userId, lesson.id, task.id) as { task_json: string }[];
       for (const row of oldRows) {
         const old = JSON.parse(row.task_json) as LearningTask;
-        const question = retestsFor(lesson).find((q) => q.id === old.retest?.id);
-        if (question && old.retestResult) {
-          task.retest = {
-            ...publicRetest(question),
-            prompt: "回看之前答过的这段程序，结合已看过的解析订正答案。",
-          };
+        if (old.retest && old.retestResult && issuedRetestKey(lesson, old.retest)) {
+          // 订正沿用原题和原顺序，旧答案下标才能继续对应学生看到的选项。
+          task.retest = old.retest;
           task.retestCorrection = {
             taskId: old.id,
             answer: old.retestResult.answer,
@@ -904,7 +911,8 @@ async function decide(
       ? task.viewContext.options
       : defaultSceneOptions(lesson),
   );
-  const candidates = task.retestResult
+  // 待答时仅提供已发出的题，避免模型同时看到另一份不同顺序的候选。
+  const candidates = task.retest || task.retestResult
     ? []
     : eligibleRetests(store, userId, lesson);
   const retrievalQuery = task.answers.at(-1)?.answer || [lesson.title,...lesson.concepts,task.comparison?.label??""].join(" ");
@@ -1172,7 +1180,7 @@ async function decide(
           ]
         : [];
     }),
-    retest: task.retestResult,
+    retest: retestEvidence(task),
     pendingRetest:
       task.retest && !task.retestResult?.correct
           ? { ...task.retest, assisted: !!task.retestAssisted,correctionOf:task.retestCorrection }
@@ -1215,7 +1223,7 @@ async function decide(
       .map((l) => ({ id: l.id, title: l.title })),
   };
   const messages: any[] = [
-    {role:"system",content:buildTeachingPrompt({firstEncounter:observations.introduction.firstEncounter,foundationReady:readyForPrediction(task),trigger:task.trigger,phase:observations.phase,viewKind:isViewEvent(task.trigger)?task.viewContext?.kind:undefined,diagnosticRequested,directAnswer:(task.trigger==="discussion"||task.trigger==="answer")&&requestedDirectAnswer(task.answers.at(-1)?.answer??""),courseQuestion:pendingCourseReview?courseReviewQuestion?.prompt:undefined})},
+    {role:"system",content:buildTeachingPrompt({lessonId:lesson.id,firstEncounter:observations.introduction.firstEncounter,foundationReady:readyForPrediction(task),trigger:task.trigger,phase:observations.phase,viewKind:isViewEvent(task.trigger)?task.viewContext?.kind:undefined,diagnosticRequested,directAnswer:(task.trigger==="discussion"||task.trigger==="answer")&&requestedDirectAnswer(task.answers.at(-1)?.answer??""),courseQuestion:pendingCourseReview?courseReviewQuestion?.prompt:undefined})},
     {role:"user",content:JSON.stringify(observations)},
   ];
   const tools = [
@@ -1588,13 +1596,13 @@ export function flowRoutes(store: LearningDatabase) {
       const lesson = source(req.body),
         task = current(req.user!.id, req.body);
       requirePassedRetestRun(req.user!.id, lesson, task, req.body.attemptId);
-      const retest = retestsFor(lesson).find((r) => r.id === req.body.retestId);
+      const retest = issuedRetestKey(lesson, task.retest);
       if (
         !retest ||
-        task.retest?.id !== retest.id ||
+        !task.retest || req.body.retestId !== retest.id ||
         !Number.isInteger(req.body.answer) ||
         req.body.answer < 0 ||
-        req.body.answer >= retest.options.length
+        req.body.answer >= task.retest.options.length
       )
         throw new AccountError(400, "请选择当前复测题的有效选项。");
       if (task.retestResult?.answer === req.body.answer) {
@@ -2074,7 +2082,7 @@ export function flowRoutes(store: LearningDatabase) {
       )
         task.introductionVersion = introductionVersion;
       if (decision.action === "retest" && task.attemptId) {
-        task.retest = publicRetest(
+        task.retest = issueRetest(
           retestsFor(lesson).find((r) => r.id === decision.retestId)!,
         );
         task.state = "retesting";
@@ -2107,7 +2115,7 @@ export function flowRoutes(store: LearningDatabase) {
             409,
             "本课现有独立复测已做过，可结合后续课程继续练习；不把重复答题算作新证据。",
           );
-        task.retest = publicRetest(next);
+        task.retest = issueRetest(next);
       }
       if (!task.retestResult?.correct && task.state !== "retesting") {
         task.state = "retesting";

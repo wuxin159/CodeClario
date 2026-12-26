@@ -2,6 +2,7 @@ import type { Lesson, Language } from "../shared/curriculum.ts";
 import type { Retest } from "../shared/flow.ts";
 import { bubbleProgram } from "../shared/bubbleSort.ts";
 import {javaRetestBank,javaRetestsFor} from "./javaRetests.ts";
+import { reviewedOptions, shuffleOptions } from "./retestOptions.ts";
 // 审校题及答案由程序持有；模型只能选择适用题目，前端公开结构不包含评分答案。
 type AuditedRetest = Retest & {
   correct: number;
@@ -28,17 +29,13 @@ function item(
   distractors: string[],
   explanation: string,
 ): AuditedRetest {
-  const options = [
-    ...new Set([...distractors.slice(0, 1), expected, ...distractors.slice(1)]),
-  ];
   return {
     id: `${language}-${id}-v1`,
     language,
     title,
     prompt: "先不运行，判断这段新程序的输出。",
     code,
-    options,
-    correct: options.indexOf(expected),
+    ...reviewedOptions(expected, distractors),
     expected,
     explanation,
   };
@@ -494,6 +491,57 @@ retestBank.push(
     "move 修改内部 position 的 x，y 没有被修改，仍为 0。",
   ),
 );
+retestBank.push(
+  item(
+    "c",
+    "pointer-param",
+    "通过指针参数修改调用方的变量",
+    wrap(
+      "c",
+      `int n = 3;
+add(&n);
+${out("c", "n")}`,
+      "void add(int *p) { *p += 2; }",
+    ),
+    "5",
+    ["3", "2"],
+    "传入的是 n 的地址。函数里的 *p 就是 n，执行 *p += 2 后，n 从 3 变成了 5。",
+  ),
+  item(
+    "cpp",
+    "object-array",
+    "分别更新容器中的两个对象",
+    wrap(
+      "cpp",
+      `std::vector<Counter> counters(2);
+counters[1].add(3);
+counters[0].add(1);
+counters[1].add(2);
+${out("cpp", "counters[0].value << ' ' << counters[1].value")}`,
+      "struct Counter { int value = 0; void add(int n) { value += n; } };",
+    ),
+    "1 5",
+    ["6 6", "5 1"],
+    "两个 Counter 各有自己的 value。下标 0 的对象只加了 1，下标 1 的对象先加 3 再加 2，按下标顺序输出 1 5。",
+  ),
+  item(
+    "python",
+    "self",
+    "区分局部变量和实例属性",
+    `class Counter:
+    def add(self):
+        value = 2
+        self.value += value
+
+counter = Counter()
+counter.value = 4
+counter.add()
+print(counter.value)`,
+    "6",
+    ["2", "4"],
+    "方法里的 value 是局部变量，值为 2。self 指向调用方法的 counter，它的 value 属性从 4 增加到 6。",
+  ),
+);
 for (const language of ["c", "cpp", "python"] as const) {
   const variant = item(
     language,
@@ -532,91 +580,89 @@ for(const language of ["c","cpp","python"] as const){
   retestBank.push(item(language,"practice-flow-check","这次只累加奇数",wrap(language,py?"total=0\nfor i in range(1,6):\n    if i%2!=0:\n        total+=i\nprint(total)":`int total=0; for(int i=1;i<=5;i++) if(i%2!=0) total+=i; ${out(language,"total")}`),"9",["6","15"],"筛选条件改变后，参与累加的是1、3、5。"));
   retestBank.push(item(language,"practice-array-check","全负数中的最大值",wrap(language,py?"values=[-5,-2,-8]\nmaximum=values[0]\nfor value in values:\n    if value>maximum:\n        maximum=value\nprint(maximum)":`int values[]={-5,-2,-8}; int maximum=values[0]; for(int i=1;i<3;i++) if(values[i]>maximum) maximum=values[i]; ${out(language,"maximum")}`),"-2",["0","-5"],"候选来自首元素，再通过比较更新；不能用不在数据里的0替代。"));
 }
+// 以课程 topic 定位知识点。标题和概念中的“对象”“vector”等词常跨课出现，
+// 不能据此选题。同名主题在不同语言中有不同的教学目标，单独指定题组。
+const retestTopics: Record<string, string> = {
+  variable: "assignment",
+  arithmetic: "arithmetic",
+  condition: "condition",
+  for: "loop",
+  array: "sequence",
+  "bubble-sort": "bubble",
+  "practice-flow": "practice-flow-check",
+  "practice-array": "practice-array-check",
+  string: "string",
+  function: "function",
+  pointer: "pointer",
+  constructor: "constructor",
+  "c:9": "character",
+  "c:11": "matrix",
+  "c:12": "valuepass",
+  "c:14": "pointerarray",
+  "c:15": "pointer-param",
+  "c:17": "structpointer",
+  "c:18": "structarray",
+  "cpp:10": "vector",
+  "cpp:11": "reference",
+  "cpp:16": "encapsulation",
+  "cpp:17": "composition",
+  "python:10": "tuple",
+  "python:11": "dictionary",
+  "python:12": "set",
+  "python:13": "comprehension",
+  "python:14": "exception",
+  "python:15": "copy",
+};
+const languageTopics: Record<Exclude<Language, "java">, Record<string, string>> = {
+  c: { struct: "struct" },
+  cpp: { struct: "member", class: "class", instances: "object-array" },
+  python: { class: "self", instances: "class" },
+};
+
 export function retestsFor(lesson: Lesson) {
   if(lesson.topic==="while"){
     // 新题使用独立 ID，已保存的旧版题目和历史答案继续按原题解释。
     const base=lesson.language==="java" ? javaRetestsFor(lesson) : retestBank.filter(r=>r.language===lesson.language&&r.id.startsWith(`${lesson.language}-while-`));
-    const variant:AuditedRetest={id:`${lesson.language}-while-before-end-v1`,title:"换个求和范围",prompt:"从 1 加到 n 的前一个数。n = 4 时，最后加进去的是哪个数？",code:"",options:["2","3","4"],correct:1,expected:"3",explanation:"只加 1、2、3。循环条件写成 i < n 时，i 到 4 就会停止。",language:lesson.language};
+    const variant:AuditedRetest={id:`${lesson.language}-while-before-end-v1`,title:"换个求和范围",prompt:"从 1 加到 n 的前一个数。n = 4 时，最后加进去的是哪个数？",code:"",...reviewedOptions("3", ["2","4"]),expected:"3",explanation:"只加 1、2、3。循环条件写成 i < n 时，i 到 4 就会停止。",language:lesson.language};
     return [variant,...base];
   }
   if(lesson.language==="java")return javaRetestsFor(lesson);
-  if(lesson.topic?.startsWith("practice-"))return retestBank.filter(r=>r.language===lesson.language&&r.id.startsWith(`${lesson.language}-${lesson.topic}-check-`));
-  // Output-only entry lessons have not introduced assignment yet. Use their
-  // reviewed course question instead of testing an unrelated prerequisite.
-  if (lesson.index === 0) return [];
-  const text = [lesson.title, ...lesson.concepts].join(" ");
-  const category = lesson.topic === "bubble-sort" ? "bubble" : /算术|整数除法|优先级/.test(text)
-    ? "arithmetic"
-    : /字符与字符编码/.test(text)
-      ? "character"
-      : /字符串|string|切片/.test(text)
-        ? "string"
-        : /二维/.test(text)
-          ? "matrix"
-          : /作用域与值传递/.test(text)
-            ? "valuepass"
-            : /引用与参数/.test(text)
-              ? "reference"
-              : /指针与数组/.test(text)
-                ? "pointerarray"
-                : /结构体指针/.test(text)
-                  ? "structpointer"
-                  : /结构体数组/.test(text)
-                    ? "structarray"
-                    : /vector/.test(text)
-                      ? "vector"
-                      : /struct 与成员函数/.test(text)
-                        ? "member"
-                        : /元组/.test(text)
-                          ? "tuple"
-                          : /推导式/.test(text)
-                            ? "comprehension"
-                            : /浅拷贝|列表引用/.test(text)
-                              ? "copy"
-                              : /字典/.test(text)
-                                ? "dictionary"
-                                : /异常/.test(text)
-                                  ? "exception"
-                                  : /集合/.test(text)
-                                    ? "set"
-                                    : /构造函数|__init__/.test(lesson.title)
-                                      ? "constructor"
-                                      : /封装/.test(text)
-                                        ? "encapsulation"
-                                        : /对象组合/.test(text)
-                                          ? "composition"
-                                          : /类|class|实例|对象/.test(text) &&
-                                              lesson.language !== "c"
-                                            ? "class"
-                                            : /结构体|struct/.test(text)
-                                              ? "struct"
-                                              : /指针|引用/.test(text)
-                                                ? "pointer"
-                                                : /while/.test(text)
-                                                  ? "while"
-                                                  : /循环/.test(text)
-                                                    ? "loop"
-                                                    : /函数|作用域/.test(text)
-                                                      ? "function"
-                                                      : /条件|分支/.test(text)
-                                                        ? "condition"
-                                                        : /数组|列表|下标/.test(
-                                                              text,
-                                                            )
-                                                          ? "sequence"
-                                                          : "assignment";
-  const sameLanguage = retestBank.filter((r) => r.language === lesson.language);
-  const matches = sameLanguage.filter((r) =>
-    r.id.startsWith(`${lesson.language}-${category}-v`),
+  const { language, topic } = lesson;
+  // 输出入门课沿用课内问题。新课程尚未配题时也不回退到无关的赋值题。
+  if (!topic || topic === "output") return [];
+  // constructor 是真实的课题名，仅查自有键，避免误取 Object.prototype。
+  const overrides = languageTopics[language];
+  const category = Object.hasOwn(overrides, topic)
+    ? overrides[topic]
+    : Object.hasOwn(retestTopics, topic) ? retestTopics[topic] : undefined;
+  if (!category) return [];
+  return retestBank.filter(
+    (r) => r.language === language && r.id.startsWith(`${language}-${category}-v`),
   );
-  return matches.length
-    ? matches
-    : sameLanguage.filter((r) => r.id === `${lesson.language}-assignment-v1`);
 }
-export const publicRetest = ({
-  correct: _c,
-  explanation: _e,
-  language: _l,
-  expected: _x,
-  ...rest
-}: AuditedRetest): Retest => rest;
+export function publicRetest({ id, title, prompt, code, options }: AuditedRetest): Retest {
+  return { id, title, prompt, code, options: [...options] };
+}
+
+export function issueRetest(question: AuditedRetest): Retest {
+  return { ...publicRetest(question), options: shuffleOptions(question.options) };
+}
+
+// 旧版本已发出的题仍可作答，但不进入新任务的候选列表。只信任服务端持久化的题目。
+const previousAssignments: Record<string, string> = {
+  "cpp-12": "cpp-class-v1",
+  "cpp-18": "cpp-vector-v1",
+  "c-15": "c-pointer-v1",
+  "python-16": "python-class-v1",
+};
+
+export function issuedRetestKey(lesson: Lesson, saved?: Retest) {
+  if (!saved || !Array.isArray(saved.options)) return;
+  const question = retestsFor(lesson).find(q => q.id === saved.id)
+    ?? (previousAssignments[lesson.id] === saved.id
+      ? retestBank.find(q => q.id === saved.id && q.language === lesson.language)
+      : undefined);
+  if (!question || saved.options.length !== question.options.length ||
+      !question.options.every(option => saved.options.includes(option))) return;
+  return { correct: saved.options.indexOf(question.expected), explanation: question.explanation, id: question.id };
+}
