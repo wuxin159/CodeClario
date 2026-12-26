@@ -35,7 +35,7 @@ import { buildTeachingPrompt, teachingPromptVersion, requestedDirectAnswer } fro
 import { assertNoCredentials, learningRequestBoundary } from "./aiSafety.ts";
 import {runDiagnosticCase} from "./diagnostics.ts";
 import {diagnosticCases,type DiagnosticObservation} from "../shared/diagnostics.ts";
-import { issuedRetestKey, issueRetest, publicRetest, retestsFor } from "./retests.ts";
+import { issuedRetestKey, issueRetest, retestsFor } from "./retests.ts";
 import { courseReviewEvidence } from "./missionEvidence.ts";
 import {learningReviewContext,recordLearningIssue} from './remediation.ts';
 
@@ -911,10 +911,11 @@ async function decide(
       ? task.viewContext.options
       : defaultSceneOptions(lesson),
   );
-  // 待答时仅提供已发出的题，避免模型同时看到另一份不同顺序的候选。
+  // 老师选题时只需题干。选项在发题后才确定顺序，届时仅通过 pendingRetest 提供原题快照。
   const candidates = task.retest || task.retestResult
     ? []
-    : eligibleRetests(store, userId, lesson);
+    : eligibleRetests(store, userId, lesson).map(({ id, title, prompt, code }) =>
+        ({ id, title, prompt, code }));
   const retrievalQuery = task.answers.at(-1)?.answer || [lesson.title,...lesson.concepts,task.comparison?.label??""].join(" ");
   report({stage:"retrieval"});
   const retrieval = await retrieveKnowledge({query:retrievalQuery,language:lesson.language,userId,signal:controller.signal,lessonTitle:lesson.title});
@@ -1217,7 +1218,7 @@ async function decide(
       })),
     },
     knowledge: sources,
-    retestCandidates: task.attemptId ? candidates.map(publicRetest) : [],
+    retestCandidates: task.attemptId ? candidates : [],
     courseOptions: lessons
       .filter((l) => l.language === lesson.language)
       .map((l) => ({ id: l.id, title: l.title })),
@@ -1309,7 +1310,7 @@ async function decide(
             Object.keys(args).length === 0 &&
             call.function.name === "list_retests"
           ) {
-            value = candidates.map(publicRetest);
+            value = candidates;
             usedTools.push("选择审校复测题");
             label="查询可用理解检验";ok=true;
           } else if(call.function.name==="run_diagnostic_case"&&diagnosticOptions.some(c=>c.id===args.caseId)) {
